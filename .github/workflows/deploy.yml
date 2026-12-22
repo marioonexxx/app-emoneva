@@ -101,7 +101,9 @@ jobs:
           set -eu
           app="$HOME/$1"
           echo "Login SSH berhasil"
-          command -v rsync > /dev/null || { echo "::error::rsync tidak tersedia di server"; exit 1; }
+          for c in tar gzip; do
+            command -v "$c" > /dev/null || { echo "::error::$c tidak tersedia di server"; exit 1; }
+          done
           php=
           for p in /opt/cpanel/ea-php83/root/usr/bin/php /opt/alt/php83/usr/bin/php "$(command -v php || true)"; do
             if [ -x "$p" ] && "$p" -r 'exit(PHP_VERSION_ID >= 80200 ? 0 : 1);'; then php="$p"; break; fi
@@ -121,43 +123,42 @@ jobs:
           set -eu
           cd "$HOME/$1"
           [ -f .env ] || { echo "::error::File $1/.env belum ada di server"; exit 1; }
-          if [ -f vendor/autoload.php ]; then
-            mkdir -p storage/framework
-            # Sama dengan "artisan down", tanpa perlu PHP CLI
-            echo '{"except":[],"redirect":null,"retry":60,"refresh":null,"secret":null,"status":503,"template":null}' > storage/framework/down
-          fi
+          rm -rf .deploy-baru .deploy-lama
+          mkdir .deploy-baru
           REMOTE
 
-          # Yang di-exclude juga aman dari --delete: .env, unggahan, dan berkas buatan cPanel.
-          rsync -az --delete \
-            --exclude='/.env' \
-            --exclude='/storage/' \
-            --exclude='/bootstrap/cache/*' \
-            --exclude='/public/storage' \
-            --exclude='/public/.htaccess' \
-            --exclude='/public/.user.ini' \
-            --exclude='/public/php.ini' \
-            --exclude='/public/.well-known/' \
-            --exclude='/public/cgi-bin/' \
-            --exclude='error_log' \
-            --exclude='/.git/' \
-            --exclude='/.github/' \
-            --exclude='/node_modules/' \
-            --exclude='/tests/' \
-            --exclude='/Microsoft/' \
-            --exclude='/PsySH/' \
-            ./ "cpanel:$APP_DIR/"
-          rsync -az public/.htaccess "cpanel:$APP_DIR/.htaccess.laravel"
+          # Server tidak punya rsync, jadi berkas dikirim lewat tar ke folder sementara.
+          # Versi yang sedang berjalan baru diganti setelah semua berkas sampai.
+          tar -czf - --owner=0 --group=0 \
+            app artisan bootstrap composer.json composer.lock config database \
+            public resources routes scripts vendor \
+            | ssh cpanel "tar -xzf - --no-same-owner -C '$APP_DIR/.deploy-baru'"
 
           ssh cpanel bash -s -- "$APP_DIR" <<'REMOTE'
           set -eu
           cd "$HOME/$1"
+          php=
           for p in /opt/cpanel/ea-php83/root/usr/bin/php /opt/alt/php83/usr/bin/php "$(command -v php || true)"; do
             if [ -x "$p" ] && "$p" -r 'exit(PHP_VERSION_ID >= 80200 ? 0 : 1);'; then php="$p"; break; fi
           done
 
-          mkdir -p storage/app/public storage/logs bootstrap/cache \
+          [ -n "$php" ] || { echo "::error::PHP 8.2 atau lebih baru tidak ditemukan"; exit 1; }
+
+          mkdir -p storage/app/public storage/logs \
             storage/framework/cache/data storage/framework/sessions storage/framework/views
+          # Sama dengan "artisan down"
+          echo '{"except":[],"redirect":null,"retry":60,"refresh":null,"secret":null,"status":503,"template":null}' > storage/framework/down
+
+          # Ganti hanya yang ada di repo. .env, storage/, dan berkas cPanel di public/ tidak disentuh.
+          mkdir -p .deploy-lama/public public
+          mv .deploy-baru/public/.htaccess .htaccess.laravel
+          for item in .deploy-baru/public/* .deploy-baru/*; do
+            nama="${item#.deploy-baru/}"
+            [ "$nama" != public ] || continue
+            [ ! -e "$nama" ] || mv "$nama" ".deploy-lama/$nama"
+            mv "$item" "$nama"
+          done
+          mkdir -p bootstrap/cache
           rm -f bootstrap/cache/*.php
 
           # MultiPHP Manager menulis versi PHP ke .htaccess, jadi aturan Laravel
@@ -180,5 +181,6 @@ jobs:
           "$php" artisan route:cache
           "$php" artisan view:cache
           "$php" artisan up
+          rm -rf .deploy-baru .deploy-lama
           REMOTE
           echo "Deploy selesai" >> "$GITHUB_STEP_SUMMARY"
