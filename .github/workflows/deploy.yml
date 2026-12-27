@@ -176,6 +176,10 @@ jobs:
             echo "Berkas di public/storage: $total (belum ada di storage/app/public: $belum, isinya berbeda: $beda)"
           fi
           echo "Berkas unggahan: $(find storage/app/public -type f ! -name .gitignore 2> /dev/null | wc -l)"
+          foto="$(cd storage/app/public && find . -type f \( -name '*.jpg' -o -name '*.jpeg' -o -name '*.png' -o -name '*.webp' \) ! -name '* *' | head -1)"
+          if [ -n "$foto" ]; then
+            echo "Contoh foto lewat web: $(curl -s -o /dev/null -m 20 -w '%{http_code} %{content_type}' "https://$domain/storage/${foto#./}" || true)"
+          fi
           if [ -f .env ]; then
             for k in APP_KEY DB_CONNECTION DB_DATABASE; do
               if grep -qE "^$k=.+" .env; then echo "$k: terisi"; else echo "$k: kosong"; fi
@@ -260,7 +264,7 @@ jobs:
           rm -f .htaccess.laravel
           # Laravel menyimpan unggahan di storage/app/public dan menampilkannya lewat public/storage.
           # Jika public/storage berupa folder biasa, pindahkan isinya lalu ganti dengan symlink
-          # ("artisan storage:link" menolak selama folder itu ada). Folder lama disimpan, tidak dihapus.
+          # ("artisan storage:link" tidak bisa dipakai: symlink() dan exec() dimatikan di hosting ini). Folder lama disimpan, tidak dihapus.
           if [ -d public/storage ] && [ ! -L public/storage ]; then
             (cd public/storage && find . -type f -print) | while IFS= read -r f; do
               tujuan="storage/app/public/$f"
