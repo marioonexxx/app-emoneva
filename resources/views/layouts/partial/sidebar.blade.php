@@ -138,10 +138,6 @@
                         <div class="nav-link-icon"><i data-feather="settings"></i></div>
                         Kebutuhan Pelatihan
                     </a>
-                    <a class="nav-link" href="{{ route('analisisguru.index') }}">
-                        <div class="nav-link-icon"><i data-feather="activity"></i></div>
-                        Hasil Analisis
-                    </a>
 
                     
 
