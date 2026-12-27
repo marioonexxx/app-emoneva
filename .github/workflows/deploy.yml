@@ -18,8 +18,9 @@ concurrency:
 
 env:
   # Folder aplikasi di server, relatif terhadap home cPanel.
-  # Document root subdomain harus mengarah ke <folder ini>/public.
-  APP_DIR: emonev
+  # Document root subdomain adalah folder ini juga; .htaccess di dalamnya (tidak ada di repo)
+  # meneruskan pengunjung ke public/ dan tidak pernah disentuh oleh deploy.
+  APP_DIR: public_html/emonev.btki-maluku.com
   APP_DOMAIN: emonev.btki-maluku.com
 
 jobs:
@@ -111,7 +112,7 @@ jobs:
           done
           [ -n "$php" ] || { echo "::error::PHP 8.2 atau lebih baru tidak ditemukan"; exit 1; }
           echo "PHP: $php ($("$php" -r 'echo PHP_VERSION;'))"
-          [ -d "$app/public" ] || echo "::warning::Folder $1/public belum ada, buat subdomainnya dulu"
+          [ -d "$app/public" ] || echo "::warning::Folder $1/public belum ada, periksa APP_DIR"
           [ -f "$app/.env" ] || echo "::warning::File $1/.env belum ada, deploy akan berhenti sampai file ini dibuat"
           REMOTE
 
@@ -136,7 +137,10 @@ jobs:
           root="$(uapi --output=json DomainInfo single_domain_data domain="$domain" 2> /dev/null \
             | "$php" -r '$d = json_decode(stream_get_contents(STDIN), true); echo $d["result"]["data"]["documentroot"] ?? "";')"
           echo "Document root $domain: ${root:+~${root#"$HOME"}}"
-          [ "$root" = "$app/public" ] || echo "::warning::Document root $domain bukan ~/$1/public"
+          case "$root" in
+            "$app" | "$app/public") ;;
+            *) echo "::warning::Document root $domain tidak mengarah ke ~/$1" ;;
+          esac
 
           for d in "$app" "${root%/public}" "$root"; do
             [ -n "$d" ] && [ -f "$d/artisan" ] && { live="$d"; break; }
