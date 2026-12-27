@@ -6,6 +6,7 @@ use App\Models\Kecamatan;
 use App\Models\Kota;
 use App\Models\Sekolah;
 use App\Models\SekolahSosekbud;
+use App\Support\FotoWebp;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -45,7 +46,7 @@ class DataSekolahController extends Controller
     public function update_identitas(Request $request)
     {
         $request->validate([
-            'foto_sekolah' => 'nullable|image|mimes:jpg,jpeg,png|max:20048',
+            'foto_sekolah' => FotoWebp::aturan(),
             'npsn' => 'required|string|max:20',
             'tingkatan' => 'required|string|max:50',
             'nama' => 'required|string|max:255',
@@ -55,7 +56,7 @@ class DataSekolahController extends Controller
             'website' => 'nullable|string|max:100',
             'kepsek_nama' => 'required|string|max:255',
             'kepsek_hp' => 'required|string|max:50',
-            'kepsek_foto' => 'nullable|image|mimes:jpg,jpeg,png|max:20048',
+            'kepsek_foto' => FotoWebp::aturan(),
             'sk_ijin' => 'nullable|string|max:100',
             'status_sekolah' => 'required|in:Negeri,Swasta',
             'status_akreditasi' => 'required|in:Terakreditasi A,Terakreditasi B,Terakreditasi C,Belum Terakreditasi,Tidak Terakreditasi',
@@ -66,27 +67,22 @@ class DataSekolahController extends Controller
             'unbk_status' => 'nullable|in:Mandiri,Menumpang,Gabungan,Belum UNBK,Tidak Berlaku',
             'unbk_tahun' => 'nullable|digits:4',
             'kecamatan_id' => 'required|exists:kecamatan,id',
+        ], [
+            ...FotoWebp::pesan('foto_sekolah', 'Foto sekolah'),
+            ...FotoWebp::pesan('kepsek_foto', 'Foto kepala sekolah'),
         ]);
 
         $idsekolah = Auth::user()->sekolah_id;
         $sekolah = Sekolah::findOrFail($idsekolah);
 
-        // Upload foto sekolah
-        if ($request->hasFile('foto_sekolah')) {
-            if ($sekolah->foto_sekolah && Storage::exists('public/' . $sekolah->foto_sekolah)) {
-                Storage::delete('public/' . $sekolah->foto_sekolah);
+        // Foto baru disimpan sebagai WebP; foto lama baru dihapus setelah data tersimpan
+        $fotoLama = [];
+        foreach (['foto_sekolah' => 'foto_sekolah', 'kepsek_foto' => 'foto_kepsek'] as $field => $folder) {
+            if ($request->hasFile($field)) {
+                $pathBaru = FotoWebp::simpan($request->file($field), $folder, $field);
+                $fotoLama[] = $sekolah->$field;
+                $sekolah->$field = $pathBaru;
             }
-            $pathFotoSekolah = $request->file('foto_sekolah')->store('foto_sekolah', 'public');
-            $sekolah->foto_sekolah = $pathFotoSekolah;
-        }
-
-        // Upload foto kepala sekolah
-        if ($request->hasFile('kepsek_foto')) {
-            if ($sekolah->kepsek_foto && Storage::exists('public/' . $sekolah->kepsek_foto)) {
-                Storage::delete('public/' . $sekolah->kepsek_foto);
-            }
-            $pathKepsekFoto = $request->file('kepsek_foto')->store('foto_kepsek', 'public');
-            $sekolah->kepsek_foto = $pathKepsekFoto;
         }
 
         // Update data lainnya
@@ -114,6 +110,8 @@ class DataSekolahController extends Controller
             'kecamatan_id' => $request->kecamatan_id,
             'kota_id' => Kecamatan::find($request->kecamatan_id)->kota_id ?? null,
         ])->save();
+
+        Storage::disk('public')->delete(array_filter($fotoLama));
 
         return redirect()->back()->with('success', 'Data sekolah berhasil diperbarui.');
     }

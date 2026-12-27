@@ -43,12 +43,16 @@
                             </label>
 
                             <div class="small text-muted mb-3">
-                                Klik gambar untuk mengupload atau mengganti foto sekolah
+                                Klik gambar untuk mengupload atau mengganti foto sekolah.<br>
+                                Ukuran maksimal <strong>{{ \App\Support\FotoWebp::MAKS_MB }} MB</strong>, format JPG, PNG, atau WebP.
                             </div>
+                            @error('foto_sekolah')
+                                <div class="small text-danger mb-3">{{ $message }}</div>
+                            @enderror
 
                             <!-- Input file tersembunyi -->
                             <input type="file" class="form-control d-none" name="foto_sekolah" id="foto_sekolah"
-                                accept="image/*" onchange="previewFotoSekolah(event)">
+                                accept="image/jpeg,image/png,image/webp" onchange="previewFoto(this, 'preview_foto_sekolah')">
                         </div>
 
                         <hr>
@@ -104,7 +108,13 @@
                                 <div class="mb-3">
                                     <label for="kepsek_foto" class="form-label">Foto Kepsek</label>
                                     <input type="file" class="form-control" name="kepsek_foto" id="kepsek_foto"
-                                        accept="image/*" onchange="previewKepsekFoto(event)">
+                                        accept="image/jpeg,image/png,image/webp" onchange="previewFoto(this, 'preview_kepsek_foto')">
+                                    <div class="form-text">
+                                        Ukuran maksimal {{ \App\Support\FotoWebp::MAKS_MB }} MB, format JPG, PNG, atau WebP.
+                                    </div>
+                                    @error('kepsek_foto')
+                                        <div class="small text-danger">{{ $message }}</div>
+                                    @enderror
 
                                     <!-- Preview -->
                                     <div class="mt-3">
@@ -282,28 +292,32 @@
         @endif
     </script>
     <script>
-        function previewKepsekFoto(event) {
-            const input = event.target;
-            const preview = document.getElementById('preview_kepsek_foto');
+        const MAKS_FOTO_MB = {{ \App\Support\FotoWebp::MAKS_MB }};
 
-            if (input.files && input.files[0]) {
-                const reader = new FileReader();
-                reader.onload = e => {
-                    preview.src = e.target.result;
-                };
-                reader.readAsDataURL(input.files[0]);
+        function previewFoto(input, previewId) {
+            const preview = document.getElementById(previewId);
+            preview.dataset.awal ??= preview.src;
+
+            const file = input.files[0];
+            if (!file) {
+                preview.src = preview.dataset.awal;
+                return;
             }
-        }
-    </script>
-    <script>
-        function previewFotoSekolah(event) {
-            const input = event.target;
-            const preview = document.getElementById('preview_foto_sekolah');
-            if (input.files && input.files[0]) {
-                const reader = new FileReader();
-                reader.onload = e => preview.src = e.target.result;
-                reader.readAsDataURL(input.files[0]);
+
+            if (file.size > MAKS_FOTO_MB * 1024 * 1024) {
+                input.value = '';
+                preview.src = preview.dataset.awal;
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Foto terlalu besar',
+                    text: `Ukuran foto ${(file.size / 1024 / 1024).toFixed(1)} MB. Maksimal ${MAKS_FOTO_MB} MB.`
+                });
+                return;
             }
+
+            const reader = new FileReader();
+            reader.onload = e => preview.src = e.target.result;
+            reader.readAsDataURL(file);
         }
     </script>
 @endsection
