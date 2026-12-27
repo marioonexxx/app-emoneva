@@ -62,7 +62,7 @@ class FilterLabkomputerController extends Controller
         $kotaId = $request->query('kota_id');
         $status = $request->query('status'); // Ada / Tidak Ada
 
-        $query = Sekolah::with('kota');
+        $query = Sekolah::with('fasilitas.labs');
 
         if ($kotaId) {
             $query->where('kota_id', $kotaId);

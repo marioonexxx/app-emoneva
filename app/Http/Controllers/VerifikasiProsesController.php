@@ -13,9 +13,15 @@ class VerifikasiProsesController extends Controller
 {
     public function index()
     {
-        $data = Sekolah::orderByRaw("CASE WHEN status_verifikasi = 1 THEN 0 ELSE 1 END")
+        $data = Sekolah::with(['kecamatan:id,nama', 'kota:id,nama'])
+            ->orderByRaw("CASE WHEN status_verifikasi = 1 THEN 0 ELSE 1 END")
             ->orderBy('status_verifikasi', 'asc')
-            ->get();
+            ->orderBy('id')
+            ->get(['id', 'npsn', 'nama', 'tingkatan', 'kecamatan_id', 'kota_id', 'status_verifikasi', 'keterangan_verifikasi'])
+            ->map(fn (Sekolah $sekolah) => $sekolah->only(['id', 'npsn', 'nama', 'tingkatan', 'status_verifikasi', 'keterangan_verifikasi']) + [
+                'kecamatan' => $sekolah->kecamatan?->nama,
+                'kota' => $sekolah->kota?->nama,
+            ]);
 
         return view('verifikator.verifikasi-sekolah', compact('data'));
     }

@@ -14,7 +14,7 @@ class GuruController extends Controller
     public function index()
     {
         // $data = Guru::all();
-        $data = Guru::where('sekolah_id', auth()->user()->sekolah_id)->get();
+        $data = Guru::with('sekolah:id,nama')->where('sekolah_id', auth()->user()->sekolah_id)->get();
         return view('pages.operator-sekolah.guru.index', compact('data'));
     }
     public function store(Request $request)

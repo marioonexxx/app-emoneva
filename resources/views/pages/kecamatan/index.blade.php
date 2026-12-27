@@ -23,7 +23,7 @@
             <div class="card">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <span>Tabel Kecamatan</span>
-                    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalTambah">
+                    <button type="button" class="btn btn-primary btn-sm" id="btnTambah">
                         + Tambah
                     </button>
                 </div>
@@ -39,108 +39,36 @@
                                     <th>Aksi</th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                @foreach ($data as $index => $kecamatan)
-                                    <tr>
-                                        <td>{{ $index + 1 }}</td>
-                                        <td>{{ $kecamatan->nama }}</td>
-                                        <td>{{ $kecamatan->kota->nama ?? '-' }}</td>
-                                        <td>
-                                            <button class="btn btn-sm btn-warning" data-bs-toggle="modal"
-                                                data-bs-target="#modalEdit{{ $kecamatan->id }}"><i data-feather="edit" class="me-1"></i>Edit</button>
-                                            <button class="btn btn-sm btn-danger" data-bs-toggle="modal"
-                                                data-bs-target="#modalHapus{{ $kecamatan->id }}"><i data-feather="trash" class="me-1"></i>Hapus</button>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
+                            <tbody></tbody>
                         </table>
                     </div>
                 </div>
             </div>
         </div>
 
-        @foreach ($data as $kecamatan)
-            {{-- Modal Edit --}}
-            <div class="modal fade" id="modalEdit{{ $kecamatan->id }}" tabindex="-1">
-                <div class="modal-dialog">
-                    <form action="{{ route('kecamatan.update', $kecamatan->id) }}" method="POST" class="modal-content">
-                        @csrf
-                        @method('PUT')
-                        <div class="modal-header">
-                            <h5 class="modal-title">Edit Kecamatan</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                        </div>
-                        <div class="modal-body">
-                            <div class="mb-3">
-                                <label>Nama Kecamatan</label>
-                                <input type="text" name="nama" value="{{ $kecamatan->nama }}" class="form-control"
-                                    required>
-                            </div>
-                            <div class="mb-3">
-                                <label>Kabupaten/Kota</label>
-                                <select name="kota_id" class="form-control" required>
-                                    <option value="">-- Pilih Kota --</option>
-                                    @foreach ($kotaList as $kota)
-                                        <option value="{{ $kota->id }}"
-                                            {{ $kota->id == $kecamatan->kota_id ? 'selected' : '' }}>{{ $kota->nama }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-                            <button class="btn btn-success" type="submit">Simpan</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-
-            {{-- Modal Hapus --}}
-            <div class="modal fade" id="modalHapus{{ $kecamatan->id }}" tabindex="-1">
-                <div class="modal-dialog">
-                    <form action="{{ route('kecamatan.destroy', $kecamatan->id) }}" method="POST" class="modal-content">
-                        @csrf
-                        @method('DELETE')
-                        <div class="modal-header">
-                            <h5 class="modal-title">Hapus Kecamatan</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                        </div>
-                        <div class="modal-body">
-                            <p>Yakin ingin menghapus <strong>{{ $kecamatan->nama }}</strong>?</p>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-                            <button class="btn btn-danger" type="submit">Hapus</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        @endforeach
-
-        {{-- Modal Tambah --}}
-        <div class="modal fade" id="modalTambah" tabindex="-1">
+        {{-- Satu modal dipakai bersama untuk tambah dan edit semua kecamatan --}}
+        <div class="modal fade" id="modalForm" tabindex="-1">
             <div class="modal-dialog">
-                <form action="{{ route('kecamatan.store') }}" method="POST" class="modal-content">
-                    @csrf
+                <form id="formData" class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title">Tambah Kecamatan</h5>
+                        <h5 class="modal-title"></h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                     </div>
                     <div class="modal-body">
                         <div class="mb-3">
-                            <label>Nama Kecamatan</label>
-                            <input type="text" name="nama" class="form-control" required>
+                            <label for="inputNama">Nama Kecamatan</label>
+                            <input type="text" name="nama" id="inputNama" class="form-control" maxlength="255" required>
+                            <div class="invalid-feedback" data-error="nama"></div>
                         </div>
                         <div class="mb-3">
-                            <label>Kabupaten/Kota</label>
-                            <select name="kota_id" class="form-control" required>
+                            <label for="inputKota">Kabupaten/Kota</label>
+                            <select name="kota_id" id="inputKota" class="form-control" required>
                                 <option value="">-- Pilih Kota --</option>
                                 @foreach ($kotaList as $kota)
                                     <option value="{{ $kota->id }}">{{ $kota->nama }}</option>
                                 @endforeach
                             </select>
+                            <div class="invalid-feedback" data-error="kota_id"></div>
                         </div>
                     </div>
                     <div class="modal-footer">
@@ -150,12 +78,29 @@
                 </form>
             </div>
         </div>
+
+        {{-- Satu modal hapus untuk semua kecamatan --}}
+        <div class="modal fade" id="modalHapus" tabindex="-1">
+            <div class="modal-dialog">
+                <form id="formHapus" class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Hapus Kecamatan</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>Yakin ingin menghapus <strong id="hapusNama"></strong>?</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button class="btn btn-danger" type="submit">Hapus</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </main>
 @endsection
 
 @section('scripts')
-    {{-- SweetAlert2 --}}
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         @if (session('success'))
             Swal.fire({
@@ -182,9 +127,18 @@
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
 
+    <script src="{{ asset('js/crud-tabel.js') }}?v={{ filemtime(public_path('js/crud-tabel.js')) }}"></script>
     <script>
-        $(document).ready(function() {
-            $('#tabel-kecamatan').DataTable();
+        $(function() {
+            crudTabel({
+                tabel: '#tabel-kecamatan',
+                url: @json(route('kecamatan.index')),
+                csrf: @json(csrf_token()),
+                data: @json($data),
+                kolom: ['nama', 'kota_nama'],
+                nama: kecamatan => kecamatan.nama,
+                label: 'Kecamatan',
+            });
         });
     </script>
 @endsection

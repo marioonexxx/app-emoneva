@@ -11,8 +11,11 @@ class UserController extends Controller
 {
     public function index()
     {
-        $users = User::where('role', 3)->with('sekolah')->get();
-        $sekolah = Sekolah::all();
+        $users = User::where('role', 3)->with('sekolah:id,nama')->orderBy('id')
+            ->get(['id', 'name', 'email', 'sekolah_id'])
+            ->map(fn (User $user) => $this->baris($user));
+        $sekolah = Sekolah::orderBy('id')->get(['id', 'nama']);
+
         return view('pages.operator-sekolah.index', compact('users', 'sekolah'));
     }
 
@@ -23,9 +26,9 @@ class UserController extends Controller
             'email' => 'required|string|unique:users,email',
             'phone' => 'nullable|string',
             'sekolah_id' => 'required|exists:sekolah,id',
-        ]);
+        ], $this->pesan());
 
-        User::create([
+        $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'phone' => $request->phone,
@@ -34,7 +37,10 @@ class UserController extends Controller
             'password' => Hash::make($request->email), // Password = email (hashed)
         ]);
 
-        return redirect()->back()->with('success', 'Operator sekolah berhasil ditambahkan.');
+        return response()->json([
+            'message' => 'Operator sekolah berhasil ditambahkan.',
+            'data' => $this->baris($user),
+        ], 201);
     }
 
     public function update(Request $request, $id)
@@ -47,14 +53,18 @@ class UserController extends Controller
             'phone' => 'nullable|string',
             'sekolah_id' => 'required|exists:sekolah,id',
             'password' => 'nullable|string|min:6', // tambahkan ini
-        ]);
+        ], $this->pesan());
 
         $data = [
             'name' => $request->name,
             'email' => $request->email,
-            'phone' => $request->phone,
             'sekolah_id' => $request->sekolah_id,
         ];
+
+        // Form operator tidak punya isian telepon, jadi nomor lama jangan ikut terhapus
+        if ($request->has('phone')) {
+            $data['phone'] = $request->phone;
+        }
 
         // Hanya update password jika diisi
         if ($request->filled('password')) {
@@ -63,12 +73,30 @@ class UserController extends Controller
 
         $user->update($data);
 
-        return redirect()->back()->with('success', 'Data operator diperbarui.');
+        return response()->json([
+            'message' => 'Data operator diperbarui.',
+            'data' => $this->baris($user->unsetRelation('sekolah')),
+        ]);
     }
 
     public function destroy($id)
     {
         User::findOrFail($id)->delete();
-        return redirect()->back()->with('success', 'Data operator dihapus.');
+        return response()->json(['message' => 'Data operator dihapus.']);
+    }
+
+    private function baris(User $user): array
+    {
+        return $user->only(['id', 'name', 'email', 'sekolah_id']) + ['sekolah_nama' => $user->sekolah?->nama];
+    }
+
+    private function pesan(): array
+    {
+        return [
+            'required' => 'Wajib diisi.',
+            'email.unique' => 'NPSN/email sudah dipakai akun lain.',
+            'password.min' => 'Password minimal 6 karakter.',
+            'exists' => 'Pilihan tidak ditemukan.',
+        ];
     }
 }

@@ -59,7 +59,7 @@
         {{-- Satu modal dipakai bersama untuk tambah dan edit semua sekolah --}}
         <div class="modal fade" id="modalForm" tabindex="-1">
             <div class="modal-dialog">
-                <form id="formSekolah" class="modal-content">
+                <form id="formData" class="modal-content">
                     <div class="modal-header">
                         <h5 class="modal-title"></h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -171,181 +171,21 @@
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
 
+    <script src="{{ asset('js/crud-tabel.js') }}?v={{ filemtime(public_path('js/crud-tabel.js')) }}"></script>
     <script>
         $(function() {
-            const URL_SEKOLAH = @json(route('sekolah.index'));
-            const CSRF = @json(csrf_token());
-            const teks = $.fn.dataTable.render.text();
-            const tombolAksi =
-                `<button type="button" class="btn btn-sm btn-warning btn-edit" aria-label="Edit">${feather.icons['edit'].toSvg()}</button>
-                 <button type="button" class="btn btn-sm btn-danger btn-hapus" aria-label="Hapus">${feather.icons['trash-2'].toSvg()}</button>`;
-
-            // Baris dibuat hanya saat halamannya dibuka (deferRender), bukan sekaligus
-            const tabel = $('#tabel-sekolah').DataTable({
-                data: @json($data).map((sekolah, i) => ({ ...sekolah, no: i + 1 })),
-                deferRender: true,
-                columns: [
-                    { data: 'no' },
-                    { data: 'npsn', render: teks },
-                    { data: 'nama', render: teks },
-                    { data: 'tingkatan', render: teks },
-                    { data: null, defaultContent: tombolAksi, orderable: false, searchable: false },
-                ],
-            });
-
-            const formSekolah = document.getElementById('formSekolah');
-            const formHapus = document.getElementById('formHapus');
-            const modalForm = new bootstrap.Modal('#modalForm');
-            const modalHapus = new bootstrap.Modal('#modalHapus');
-            let barisAktif = null; // null = tambah sekolah baru
-
-            function hapusPesanError() {
-                formSekolah.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
-            }
-
-            function bukaForm(baris) {
-                const sekolah = baris?.data();
-                const pilihan = formSekolah.elements.tingkatan;
-                barisAktif = baris;
-                hapusPesanError();
-                formSekolah.reset();
-                pilihan.querySelector('[data-sementara]')?.remove();
-
-                if (sekolah) {
-                    const tingkatan = sekolah.tingkatan ?? '';
-                    // Data hasil impor bisa berisi tingkatan di luar daftar; jangan sampai berubah diam-diam
-                    if (![...pilihan.options].some(o => o.value === tingkatan)) {
-                        const opsi = new Option(tingkatan, tingkatan);
-                        opsi.dataset.sementara = '';
-                        pilihan.add(opsi);
-                    }
-                    formSekolah.elements.npsn.value = sekolah.npsn ?? '';
-                    formSekolah.elements.nama.value = sekolah.nama ?? '';
-                    pilihan.value = tingkatan;
-                }
-
-                formSekolah.querySelector('.modal-title').textContent = sekolah ? 'Edit Sekolah' : 'Tambah Sekolah';
-                modalForm.show();
-            }
-
-            function setMemproses(form, memproses) {
-                const tombol = form.querySelector('[type="submit"]');
-                tombol.dataset.label ??= tombol.textContent;
-                tombol.disabled = memproses;
-                tombol.textContent = memproses ? 'Memproses...' : tombol.dataset.label;
-            }
-
-            async function kirim(method, id, data = {}) {
-                const respons = await fetch(id ? `${URL_SEKOLAH}/${id}` : URL_SEKOLAH, {
-                    method,
-                    headers: {
-                        'Accept': 'application/json',
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': CSRF,
-                    },
-                    body: JSON.stringify(data),
-                });
-                const hasil = await respons.json().catch(() => null);
-
-                if (respons.ok && hasil) return hasil;
-
-                const pesan = {
-                    401: 'Sesi Anda sudah berakhir. Muat ulang halaman lalu login kembali.',
-                    404: 'Data sekolah tidak ditemukan. Muat ulang halaman.',
-                    419: 'Sesi Anda sudah berakhir. Muat ulang halaman lalu login kembali.',
-                    422: 'Periksa kembali data yang diisi.',
-                } [respons.status] ?? 'Terjadi kesalahan di server. Silakan coba lagi.';
-                throw Object.assign(new Error(pesan), { errors: hasil?.errors });
-            }
-
-            async function proses(form, aksi) {
-                setMemproses(form, true);
-                try {
-                    const hasil = await aksi();
-                    Swal.fire({
-                        toast: true,
-                        position: 'top-end',
-                        icon: 'success',
-                        title: hasil.message,
-                        timer: 2500,
-                        showConfirmButton: false,
-                    });
-                } catch (e) {
-                    if (e.errors) {
-                        Object.entries(e.errors).forEach(([nama, pesan]) => {
-                            form.elements[nama]?.classList.add('is-invalid');
-                            const tempat = form.querySelector(`[data-error="${nama}"]`);
-                            if (tempat) tempat.textContent = pesan[0];
-                        });
-                    } else {
-                        const pesan = e instanceof TypeError ? 'Koneksi ke server gagal. Silakan coba lagi.' : e.message;
-                        Swal.fire({ icon: 'error', title: 'Gagal', text: pesan });
-                    }
-                } finally {
-                    setMemproses(form, false);
-                }
-            }
-
-            // Pindah ke halaman tabel tempat baris itu berada
-            function tampilkanBaris(baris) {
-                const posisi = tabel.rows({ order: 'applied', search: 'applied' }).indexes().toArray().indexOf(baris.index());
-                if (posisi >= 0) tabel.page(Math.floor(posisi / tabel.page.len())).draw(false);
-            }
-
-            document.getElementById('btnTambah').addEventListener('click', () => bukaForm(null));
-
-            $('#tabel-sekolah tbody')
-                .on('click', '.btn-edit', function() {
-                    bukaForm(tabel.row($(this).closest('tr')));
-                })
-                .on('click', '.btn-hapus', function() {
-                    barisAktif = tabel.row($(this).closest('tr'));
-                    const { npsn, nama } = barisAktif.data();
-                    document.getElementById('hapusNama').textContent = `${npsn ?? '-'} - ${nama ?? '-'}`;
-                    modalHapus.show();
-                });
-
-            formSekolah.addEventListener('submit', function(e) {
-                e.preventDefault();
-                const baris = barisAktif;
-                hapusPesanError();
-
-                proses(formSekolah, async () => {
-                    const isi = Object.fromEntries(new FormData(formSekolah));
-                    const hasil = await kirim(baris ? 'PUT' : 'POST', baris?.data().id, isi);
-
-                    if (baris) {
-                        baris.data({ ...baris.data(), ...hasil.sekolah }).draw(false);
-                    } else {
-                        const barisBaru = tabel.row.add({ ...hasil.sekolah, no: tabel.rows().count() + 1 }).draw(false);
-                        tampilkanBaris(barisBaru);
-                    }
-                    modalForm.hide();
-                    return hasil;
-                });
-            });
-
-            formHapus.addEventListener('submit', function(e) {
-                e.preventDefault();
-                const baris = barisAktif;
-
-                proses(formHapus, async () => {
-                    const { id, no } = baris.data();
-                    const hasil = await kirim('DELETE', id);
-
-                    baris.remove();
-                    // Rapatkan kembali kolom No
-                    tabel.rows((_, sekolah) => sekolah.no > no).every(function() {
-                        this.data({ ...this.data(), no: this.data().no - 1 });
-                    });
-                    tabel.draw(false);
-                    modalHapus.hide();
-                    return hasil;
-                });
+            crudTabel({
+                tabel: '#tabel-sekolah',
+                url: @json(route('sekolah.index')),
+                csrf: @json(csrf_token()),
+                data: @json($data),
+                kolom: ['npsn', 'nama', 'tingkatan'],
+                nama: sekolah => `${sekolah.npsn ?? '-'} - ${sekolah.nama ?? '-'}`,
+                label: 'Sekolah',
             });
 
             document.getElementById('formUpload').addEventListener('submit', function() {
-                setMemproses(this, true);
+                tombolMemproses(this, true);
             });
         });
     </script>
