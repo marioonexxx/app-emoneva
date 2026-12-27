@@ -155,6 +155,15 @@ jobs:
           if [ -L public/storage ]; then echo "public/storage: symlink"
           elif [ -e public/storage ]; then echo "public/storage: folder biasa"
           else echo "public/storage: tidak ada"; fi
+          if [ -d public/storage ] && [ ! -L public/storage ]; then
+            total=0; belum=0; beda=0
+            while IFS= read -r f; do
+              total=$((total + 1))
+              if [ ! -e "storage/app/public/$f" ]; then belum=$((belum + 1))
+              elif ! cmp -s "public/storage/$f" "storage/app/public/$f"; then beda=$((beda + 1)); fi
+            done < <(cd public/storage && find . -type f -print)
+            echo "Berkas di public/storage: $total (belum ada di storage/app/public: $belum, isinya berbeda: $beda)"
+          fi
           echo "Berkas unggahan: $(find storage/app/public -type f ! -name .gitignore 2> /dev/null | wc -l)"
           if [ -f .env ]; then
             for k in APP_KEY DB_CONNECTION DB_DATABASE; do
@@ -238,7 +247,21 @@ jobs:
           touch public/.htaccess
           grep -q 'RewriteRule ^ index.php' public/.htaccess || { echo; cat .htaccess.laravel; } >> public/.htaccess
           rm -f .htaccess.laravel
-          [ -e public/storage ] || ln -s ../storage/app/public public/storage
+          # Laravel menyimpan unggahan di storage/app/public dan menampilkannya lewat public/storage.
+          # Jika public/storage berupa folder biasa, pindahkan isinya lalu ganti dengan symlink
+          # ("artisan storage:link" menolak selama folder itu ada). Folder lama disimpan, tidak dihapus.
+          if [ -d public/storage ] && [ ! -L public/storage ]; then
+            (cd public/storage && find . -type f -print) | while IFS= read -r f; do
+              tujuan="storage/app/public/$f"
+              if [ ! -e "$tujuan" ]; then
+                mkdir -p "$(dirname "$tujuan")"
+                cp -p "public/storage/$f" "$tujuan"
+              fi
+            done
+            mv public/storage "storage/public-storage-lama-$(date +%Y%m%d%H%M%S)"
+          fi
+          [ -L public/storage ] || ln -s ../storage/app/public public/storage
+          [ -d public/storage/ ] || { echo "::error::Symlink public/storage tidak berfungsi"; exit 1; }
 
           if ! grep -qE '^APP_KEY=.+' .env; then
             grep -q '^APP_KEY=' .env || echo 'APP_KEY=' >> .env
