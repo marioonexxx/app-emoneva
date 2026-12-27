@@ -122,7 +122,7 @@ jobs:
           set -euo pipefail
           # Checksum tanpa CR, supaya berkas yang diunggah dari Windows tidak dianggap berbeda.
           git ls-files -z app artisan bootstrap/app.php bootstrap/providers.php composer.lock config \
-            database public/index.php resources routes scripts \
+            database public/index.php resources routes \
             | while IFS= read -r -d '' f; do
                 printf '%s %s\n' "$(tr -d '\r' < "$f" | cksum | tr ' ' '-')" "$f"
               done > "$RUNNER_TEMP/daftar"
@@ -145,7 +145,9 @@ jobs:
           echo "Aplikasi ditemukan di: ~${live#"$HOME"}"
           cd "$live"
 
-          if [ -d .git ]; then echo "Ada folder .git"; else echo "Tidak ada folder .git"; fi
+          if [ -d .git ]; then
+            echo "Ada folder .git, commit: $(git -c safe.directory='*' rev-parse --short HEAD 2> /dev/null || echo '?')"
+          else echo "Tidak ada folder .git"; fi
           if [ -L public/storage ]; then echo "public/storage: symlink"
           elif [ -e public/storage ]; then echo "public/storage: folder biasa"
           else echo "public/storage: tidak ada"; fi
@@ -163,11 +165,14 @@ jobs:
           while read -r sum f; do
             [ "$sum" != SELESAI ] || break
             if [ ! -f "$f" ]; then echo "tidak ada di server: $f"
-            elif [ "$(tr -d '\r' < "$f" | cksum | tr ' ' '-')" != "$sum" ]; then echo "isi berbeda: $f"; fi
+            else
+              ada="$(tr -d '\r' < "$f" | cksum | tr ' ' '-')"
+              [ "$ada" = "$sum" ] || echo "isi berbeda: $f (checksum server $ada)"
+            fi
             echo "$f" >> "/tmp/daftar.$$"
           done
           echo "--- Berkas di server yang tidak ada di repo"
-          find app config database resources routes scripts -type f 2> /dev/null | sort > "/tmp/server.$$"
+          find app config database resources routes -type f 2> /dev/null | sort > "/tmp/server.$$"
           sort "/tmp/daftar.$$" | comm -13 - "/tmp/server.$$"
           rm -f "/tmp/daftar.$$" "/tmp/server.$$"
           echo "--- Status migrasi"
@@ -194,7 +199,7 @@ jobs:
           # Versi yang sedang berjalan baru diganti setelah semua berkas sampai.
           tar -czf - --owner=0 --group=0 \
             app artisan bootstrap composer.json composer.lock config database \
-            public resources routes scripts vendor \
+            public resources routes vendor \
             | ssh cpanel "tar -xzf - --no-same-owner -C '$APP_DIR/.deploy-baru'"
 
           ssh cpanel bash -s -- "$APP_DIR" <<'REMOTE'
@@ -239,7 +244,7 @@ jobs:
 
           "$php" artisan package:discover
           "$php" artisan migrate --force
-          # config tidak di-cache: AnalisisGuruController membaca env() langsung.
+          # config tidak di-cache supaya perubahan .env di server langsung berlaku.
           "$php" artisan optimize:clear
           "$php" artisan route:cache
           "$php" artisan view:cache
