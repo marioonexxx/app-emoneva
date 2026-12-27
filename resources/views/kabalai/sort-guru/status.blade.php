@@ -160,24 +160,17 @@
                         <tbody>
             `;
 
-                list.forEach(g => {
-                    html += `
-                    <tr>
-                        <td>${g.nama}</td>
-                        <td>${g.status}</td>
-                        <td>${g.nip}</td>
-                        <td>${g.nuptk}</td>
-                        <td>${g.mapel}</td>
-                        <td>${g.sekolah}</td>
-                    </tr>
-                `;
-                });
-
                 html += `</tbody></table></div>`;
 
                 $('#detail-table-container').html(html);
 
-                detailTable = $('#detailTable').DataTable();
+                detailTable = $('#detailTable').DataTable({
+                    data: list,
+                    deferRender: true, // baris hanya dibuat saat halamannya dibuka
+                    pageLength: 10,
+                    columns: ['nama', 'status', 'nip', 'nuptk', 'mapel', 'sekolah']
+                        .map(data => ({ data, render: $.fn.dataTable.render.text() })),
+                });
             });
         }
     </script>

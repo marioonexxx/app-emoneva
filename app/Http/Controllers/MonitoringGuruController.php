@@ -12,7 +12,10 @@ class MonitoringGuruController extends Controller
 {
     public function index()
     {
-        $data = Sekolah::with(['guru', 'kecamatan.kota'])->get();
+        $data = Sekolah::with('kecamatan.kota')
+            ->select(['id', 'nama', 'npsn', 'kecamatan_id'])
+            ->withCount('guru')
+            ->get();
         $kecamatan = Kecamatan::orderBy('nama')->get();
         $kota = Kota::orderBy('nama')->get();
 

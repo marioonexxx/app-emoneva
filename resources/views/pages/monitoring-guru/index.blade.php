@@ -63,7 +63,7 @@
                                 @php $totalGuru = 0; @endphp
                                 @foreach ($data as $index => $item)
                                     @php
-                                        $jumlahGuru = $item->guru->count();
+                                        $jumlahGuru = $item->guru_count;
                                         $totalGuru += $jumlahGuru;
                                     @endphp
                                     <tr>

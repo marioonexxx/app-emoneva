@@ -7,14 +7,86 @@ use Illuminate\Http\Request;
 
 class VerifikasiGuruController extends Controller
 {
+    private const LABEL_STATUS = "CASE COALESCE(guru.status_verifikasi, '0')
+        WHEN '0' THEN 'Menunggu Verifikasi' WHEN '1' THEN 'Terverifikasi'
+        WHEN '2' THEN 'Ditolak' WHEN '3' THEN 'Revisi' ELSE '-' END";
+
+    // Urutannya sama dengan kolom tabel di halaman, mulai dari kolom kedua
+    private const KOLOM = [
+        1 => 'guru.nama',
+        2 => 'sekolah.nama',
+        3 => 'kecamatan.nama',
+        4 => 'kota.nama',
+        5 => 'guru.status',
+        6 => 'guru.nip',
+        7 => 'guru.nuptk',
+        9 => self::LABEL_STATUS,
+        10 => 'guru.catatan_verifikasi',
+    ];
+
     public function index()
     {
-        $data = Guru::with('sekolah.kecamatan.kota')
-            ->orderByRaw("CASE WHEN status_verifikasi = 0 THEN 0 ELSE 1 END")
-            ->orderBy('status_verifikasi', 'asc')
-            ->get();
+        return view('verifikator.verifikasi-guru');
+    }
 
-        return view('verifikator.verifikasi-guru', compact('data'));
+    /**
+     * Data tabel per halaman (DataTables server-side), karena jumlah guru bisa ribuan.
+     */
+    public function data(Request $request)
+    {
+        $request->validate([
+            'search.value' => 'nullable|string|max:255',
+            'order.0.column' => 'nullable|integer',
+        ]);
+
+        $query = Guru::query()
+            ->leftJoin('sekolah', 'sekolah.id', '=', 'guru.sekolah_id')
+            ->leftJoin('kecamatan', 'kecamatan.id', '=', 'sekolah.kecamatan_id')
+            ->leftJoin('kota', 'kota.id', '=', 'kecamatan.kota_id');
+
+        // Setiap kata harus ditemukan di salah satu kolom
+        $kata = preg_split('/\s+/', trim((string) $request->input('search.value')), -1, PREG_SPLIT_NO_EMPTY);
+        foreach ($kata as $k) {
+            $query->where(function ($q) use ($k) {
+                foreach (self::KOLOM as $kolom) {
+                    $q->orWhereRaw("$kolom LIKE ?", ['%' . addcslashes($k, '%_\\') . '%']);
+                }
+            });
+        }
+
+        $total = Guru::count();
+        $tersaring = $kata ? (clone $query)->count() : $total;
+
+        $kolomUrut = self::KOLOM[(int) $request->input('order.0.column')] ?? null;
+        if ($kolomUrut) {
+            $query->orderByRaw($kolomUrut . ($request->input('order.0.dir') === 'desc' ? ' DESC' : ' ASC'));
+        } else {
+            // Bawaan: yang menunggu verifikasi tampil lebih dulu
+            $query->orderByRaw("COALESCE(guru.status_verifikasi, '0')");
+        }
+
+        $data = $query->orderBy('guru.id')
+            ->offset(max(0, (int) $request->input('start')))
+            ->limit(min(100, max(1, (int) $request->input('length', 10))))
+            ->get([
+                'guru.id',
+                'guru.nama',
+                'guru.status',
+                'guru.nip',
+                'guru.nuptk',
+                'guru.status_verifikasi',
+                'guru.catatan_verifikasi',
+                'sekolah.nama as sekolah',
+                'kecamatan.nama as kecamatan',
+                'kota.nama as kota',
+            ]);
+
+        return response()->json([
+            'draw' => (int) $request->input('draw'),
+            'recordsTotal' => $total,
+            'recordsFiltered' => $tersaring,
+            'data' => $data,
+        ]);
     }
 
     public function update(Request $request, $id)

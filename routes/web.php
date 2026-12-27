@@ -115,6 +115,7 @@ Route::middleware('auth', 'verified', 'Verifikator')->group(function () {
     Route::resource('verifikasi-sekolah', VerifikasiProsesController::class);
     // Route::put('/verifikasi-sekolah/approve/{id}', [VerifikasiProsesController::class, 'approve'])->name('verifikasi-sekolah.approve');
 
+    Route::get('verifikasi-guru/data', [VerifikasiGuruController::class, 'data'])->name('verifikasi-guru.data');
     Route::resource('verifikasi-guru', VerifikasiGuruController::class);
     // Route::put('/verifikasi-guru/{id}', [VerifikasiGuruController::class, 'proses_verifikasi'])->name('verifikator.verifikasi.guru');
     Route::resource('monitoring-guru', MonitoringGuruController::class);

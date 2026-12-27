@@ -45,66 +45,7 @@
                                     <th>Catatan</th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                @foreach ($data as $index => $item)
-                                    <tr>
-                                        <td>{{ $index + 1 }}</td>
-                                        <td>{{ $item->nama ?? '-' }}</td>
-                                        <td>{{ $item->sekolah->nama ?? '-' }}</td>
-                                        <td>{{ $item->sekolah->kecamatan->nama ?? '-' }}</td>
-                                        <td>{{ $item->sekolah->kecamatan->kota->nama ?? '-' }}</td>
-                                        <td>{{ $item->status ?? '-' }}</td>
-                                        <td>{{ $item->nip ?? '-' }}</td>
-                                        <td>{{ $item->nuptk ?? '-' }}</td>
-                                        <td>
-                                            @if ($item->status_verifikasi == 0)
-                                                <a href="{{ route('verifikasi-guru.show', $item->id) }}"
-                                                    class="btn btn-info btn-sm">
-                                                    Lihat
-                                                </a>
-                                            @else
-                                                -
-                                            @endif
-                                        </td>
-
-                                        <td>
-                                            @switch($item->status_verifikasi)
-                                                @case(0)
-                                                    <span class="badge bg-warning d-inline-flex align-items-center">
-                                                        <i data-feather="clock" class="me-1"></i> Menunggu Verifikasi
-                                                    </span>
-                                                @break
-
-                                                @case(1)
-                                                    <span class="badge bg-success d-inline-flex align-items-center">
-                                                        <i data-feather="check-circle" class="me-1"></i> Terverifikasi
-                                                    </span>
-                                                @break
-
-                                                @case(2)
-                                                    <span class="badge bg-danger d-inline-flex align-items-center">
-                                                        <i data-feather="x-circle" class="me-1"></i> Ditolak
-                                                    </span>
-                                                @break
-
-                                                @case(3)
-                                                    <span class="badge bg-primary d-inline-flex align-items-center">
-                                                        <i data-feather="edit" class="me-1"></i> Revisi
-                                                    </span>
-                                                @break
-
-                                                @default
-                                                    <span class="badge bg-secondary d-inline-flex align-items-center">
-                                                        <i data-feather="minus-circle" class="me-1"></i> -
-                                                    </span>
-                                            @endswitch
-
-                                        </td>
-                                        <td>{{ $item->catatan_verifikasi ?? '-' }}</td>
-
-                                    </tr>
-                                @endforeach
-                            </tbody>
+                            <tbody></tbody>
                         </table>
                     </div>
                 </div>
@@ -118,7 +59,6 @@
 @endsection
 
 @section('scripts')
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         @if (session('success'))
             Swal.fire({
@@ -146,9 +86,53 @@
     <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
 
     <script>
-        $(document).ready(function() {
-            $('#tabel-sekolah').DataTable();
-            feather.replace(); // Untuk icon feather di modal
+        $(function() {
+            const URL_DETAIL = @json(route('verifikasi-guru.show', ':id'));
+            const STATUS = {
+                0: ['warning', 'clock', 'Menunggu Verifikasi'],
+                1: ['success', 'check-circle', 'Terverifikasi'],
+                2: ['danger', 'x-circle', 'Ditolak'],
+                3: ['primary', 'edit', 'Revisi'],
+            };
+            const LAINNYA = ['secondary', 'minus-circle', '-'];
+            const badge = ([warna, ikon, label]) =>
+                `<span class="badge bg-${warna} d-inline-flex align-items-center">${feather.icons[ikon].toSvg({ class: 'me-1' })} ${label}</span>`;
+            const teks = data => ({ data, defaultContent: '-', render: $.fn.dataTable.render.text() });
+
+            $.fn.dataTable.ext.errMode = 'none';
+
+            // Server hanya mengirim baris untuk halaman yang dibuka
+            $('#tabel-sekolah')
+                .on('error.dt', () => Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal',
+                    text: 'Data guru gagal dimuat. Muat ulang halaman, lalu login kembali jika diminta.',
+                }))
+                .DataTable({
+                    serverSide: true,
+                    processing: true,
+                    searchDelay: 400,
+                    ajax: @json(route('verifikasi-guru.data')),
+                    order: [],
+                    columns: [
+                        { data: null, orderable: false, render: (d, t, r, meta) => meta.settings._iDisplayStart + meta.row + 1 },
+                        teks('nama'),
+                        teks('sekolah'),
+                        teks('kecamatan'),
+                        teks('kota'),
+                        teks('status'),
+                        teks('nip'),
+                        teks('nuptk'),
+                        {
+                            data: 'id',
+                            orderable: false,
+                            render: (id, t, guru) => (guru.status_verifikasi ?? 0) == 0 ?
+                                `<a href="${URL_DETAIL.replace(':id', id)}" class="btn btn-info btn-sm">Lihat</a>` : '-',
+                        },
+                        { data: 'status_verifikasi', render: status => badge(STATUS[status ?? 0] ?? LAINNYA) },
+                        teks('catatan_verifikasi'),
+                    ],
+                });
         });
     </script>
 @endsection

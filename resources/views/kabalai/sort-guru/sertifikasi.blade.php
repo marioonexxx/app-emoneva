@@ -163,18 +163,6 @@
                 </thead>
                 <tbody>`;
 
-                list.forEach(g => {
-                    html += `<tr>
-                <td>${g.nama}</td>
-                <td>${g.nip}</td>
-                <td>${g.nuptk}</td>
-                <td>${g.mapel}</td>
-                <td>${g.sekolah}</td>
-                <td>${g.kota}</td>
-                <td>${g.sertifikasi_info}</td>
-            </tr>`;
-                });
-
                 html += `</tbody></table></div>`;
                 $('#detail-table-container').html(html);
 
@@ -183,7 +171,11 @@
                     detailTable = null;
                 }
                 detailTable = $('#detailTable').DataTable({
-                    pageLength: 10
+                    data: list,
+                    deferRender: true, // baris hanya dibuat saat halamannya dibuka
+                    pageLength: 10,
+                    columns: ['nama', 'nip', 'nuptk', 'mapel', 'sekolah', 'kota', 'sertifikasi_info']
+                        .map(data => ({ data, render: $.fn.dataTable.render.text() })),
                 });
             });
         }

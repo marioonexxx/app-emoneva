@@ -23,7 +23,7 @@
             <div class="card">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <span>Daftar Operator Sekolah</span>
-                    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalTambah">
+                    <button type="button" class="btn btn-primary btn-sm" id="btnTambah">
                         + Tambah
                     </button>
                 </div>
@@ -40,56 +40,47 @@
                                     <th>Aksi</th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                @foreach ($users as $index => $item)
-                                    <tr>
-                                        <td>{{ $index + 1 }}</td>
-                                        <td>{{ $item->name }}</td>
-                                        <td>{{ $item->email }}</td>
-                                        <td>{{ $item->sekolah->nama ?? '-' }}</td>
-                                        <td>
-                                            <button class="btn btn-sm btn-warning" data-bs-toggle="modal"
-                                                data-bs-target="#modalEdit{{ $item->id }}"><i data-feather="edit"
-                                                    class="me-1"></i>Edit</button>
-                                            <button class="btn btn-sm btn-danger" data-bs-toggle="modal"
-                                                data-bs-target="#modalHapus{{ $item->id }}"><i data-feather="trash"
-                                                    class="me-1"></i>Hapus</button>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
+                            <tbody></tbody>
                         </table>
                     </div>
                 </div>
             </div>
         </div>
 
-        {{-- Modal Tambah --}}
-        <div class="modal fade" id="modalTambah" tabindex="-1">
+        {{-- Satu modal dipakai bersama untuk tambah dan edit semua operator --}}
+        <div class="modal fade" id="modalForm" tabindex="-1">
             <div class="modal-dialog">
-                <form action="{{ route('operator-sekolah.store') }}" method="POST" class="modal-content">
-                    @csrf
+                <form id="formData" class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title">Tambah Operator Sekolah</h5>
+                        <h5 class="modal-title"></h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                     </div>
                     <div class="modal-body">
                         <div class="mb-3">
-                            <label>Nama</label>
-                            <input type="text" name="name" class="form-control" required>
+                            <label for="inputNama">Nama</label>
+                            <input type="text" name="name" id="inputNama" class="form-control" required>
+                            <div class="invalid-feedback" data-error="name"></div>
                         </div>
                         <div class="mb-3">
-                            <label>NPSN Sekolah</label>
-                            <input type="text" name="email" class="form-control" required>
+                            <label for="inputNpsn">Email/NPSN</label>
+                            <input type="text" name="email" id="inputNpsn" class="form-control" required>
+                            <div class="invalid-feedback" data-error="email"></div>
+                        </div>
+                        <div class="mb-3" data-hanya-edit>
+                            <label for="inputPassword">Password Baru</label>
+                            <input type="text" name="password" id="inputPassword" class="form-control" minlength="6"
+                                autocomplete="off" placeholder="Kosongkan jika tidak diubah">
+                            <div class="invalid-feedback" data-error="password"></div>
                         </div>
                         <div class="mb-3">
-                            <label>Sekolah</label>
-                            <select name="sekolah_id" class="form-control" required>
-                                <option value="" disabled selected>- Pilih Sekolah -</option>
+                            <label for="inputSekolah">Sekolah</label>
+                            <select name="sekolah_id" id="inputSekolah" class="form-control" required>
+                                <option value="">- Pilih Sekolah -</option>
                                 @foreach ($sekolah as $s)
                                     <option value="{{ $s->id }}">{{ $s->nama }}</option>
                                 @endforeach
                             </select>
+                            <div class="invalid-feedback" data-error="sekolah_id"></div>
                         </div>
                     </div>
                     <div class="modal-footer">
@@ -100,77 +91,28 @@
             </div>
         </div>
 
-        {{-- Modal Edit & Delete --}}
-        @foreach ($users as $item)
-            <div class="modal fade" id="modalEdit{{ $item->id }}" tabindex="-1">
-                <div class="modal-dialog">
-                    <form action="{{ route('operator-sekolah.update', $item->id) }}" method="POST" class="modal-content">
-                        @csrf
-                        @method('PUT')
-                        <div class="modal-header">
-                            <h5 class="modal-title">Edit Operator</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                        </div>
-                        <div class="modal-body">
-                            <div class="mb-3">
-                                <label>Nama</label>
-                                <input type="text" name="name" value="{{ $item->name }}" class="form-control"
-                                    required>
-                            </div>
-                            <div class="mb-3">
-                                <label>Email/NPSN</label>
-                                <input type="text" name="email" value="{{ $item->email }}" class="form-control"
-                                    required>
-                            </div>
-                            <div class="mb-3">
-                                <label>Password</label>
-                                <input type="text" name="password" class="form-control"
-                                    required>
-                            </div>
-                            <div class="mb-3">
-                                <label>Sekolah</label>
-                                <select name="sekolah_id" class="form-control" required>
-                                    @foreach ($sekolah as $s)
-                                        <option value="{{ $s->id }}"
-                                            {{ $item->sekolah_id == $s->id ? 'selected' : '' }}>{{ $s->nama }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-                            <button class="btn btn-success" type="submit">Simpan</button>
-                        </div>
-                    </form>
-                </div>
+        {{-- Satu modal hapus untuk semua operator --}}
+        <div class="modal fade" id="modalHapus" tabindex="-1">
+            <div class="modal-dialog">
+                <form id="formHapus" class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Hapus Operator</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>Yakin ingin menghapus <strong id="hapusNama"></strong>?</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button class="btn btn-danger" type="submit">Hapus</button>
+                    </div>
+                </form>
             </div>
-
-            <div class="modal fade" id="modalHapus{{ $item->id }}" tabindex="-1">
-                <div class="modal-dialog">
-                    <form action="{{ route('operator-sekolah.destroy', $item->id) }}" method="POST" class="modal-content">
-                        @csrf
-                        @method('DELETE')
-                        <div class="modal-header">
-                            <h5 class="modal-title">Hapus Operator</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                        </div>
-                        <div class="modal-body">
-                            <p>Yakin ingin menghapus operator <strong>{{ $item->name }}</strong>?</p>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-                            <button class="btn btn-danger" type="submit">Hapus</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        @endforeach
+        </div>
     </main>
 @endsection
 
 @section('scripts')
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         @if (session('success'))
             Swal.fire({
@@ -188,9 +130,18 @@
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
 
+    <script src="{{ asset('js/crud-tabel.js') }}?v={{ filemtime(public_path('js/crud-tabel.js')) }}"></script>
     <script>
-        $(document).ready(function() {
-            $('#tabel-operator').DataTable();
+        $(function() {
+            crudTabel({
+                tabel: '#tabel-operator',
+                url: @json(route('operator-sekolah.index')),
+                csrf: @json(csrf_token()),
+                data: @json($users),
+                kolom: ['name', 'email', 'sekolah_nama'],
+                nama: operator => operator.name,
+                label: 'Operator Sekolah',
+            });
         });
     </script>
 @endsection

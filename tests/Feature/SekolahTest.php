@@ -25,7 +25,7 @@ class SekolahTest extends TestCase
     {
         $this->actingAs($this->admin());
 
-        $id = $this->tambah()->assertCreated()->assertJsonPath('sekolah.npsn', '60100001')->json('sekolah.id');
+        $id = $this->tambah()->assertCreated()->assertJsonPath('data.npsn', '60100001')->json('data.id');
 
         $this->assertDatabaseHas('sekolah_sosekbud', ['sekolah_id' => $id]);
         $this->assertDatabaseHas('users', ['sekolah_id' => $id, 'email' => '60100001', 'role' => 3]);
@@ -46,10 +46,10 @@ class SekolahTest extends TestCase
     public function test_edit_memperbarui_sekolah_dan_login_operator(): void
     {
         $this->actingAs($this->admin());
-        $id = $this->tambah()->json('sekolah.id');
+        $id = $this->tambah()->json('data.id');
 
         $this->putJson("/sekolah/$id", ['npsn' => '60100001', 'nama' => 'SMA Satu', 'tingkatan' => 'SMA'])
-            ->assertOk()->assertJsonPath('sekolah.nama', 'SMA Satu');
+            ->assertOk()->assertJsonPath('data.nama', 'SMA Satu');
         $this->putJson("/sekolah/$id", ['npsn' => '60100009', 'nama' => 'SMA Satu', 'tingkatan' => 'SMA'])->assertOk();
 
         $this->assertDatabaseHas('users', ['sekolah_id' => $id, 'email' => '60100009']);
@@ -58,7 +58,7 @@ class SekolahTest extends TestCase
     public function test_hapus_menghapus_sekolah_dan_operator(): void
     {
         $this->actingAs($this->admin());
-        $id = $this->tambah()->json('sekolah.id');
+        $id = $this->tambah()->json('data.id');
 
         $this->deleteJson("/sekolah/$id")->assertOk();
 

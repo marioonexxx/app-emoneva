@@ -117,7 +117,7 @@ class SekolahController extends Controller
 
         return response()->json([
             'message' => 'Data sekolah dan user operator berhasil ditambahkan',
-            'sekolah' => $sekolah->only(self::KOLOM_TABEL),
+            'data' => $sekolah->only(self::KOLOM_TABEL),
         ], 201);
     }
 
@@ -134,7 +134,7 @@ class SekolahController extends Controller
 
         return response()->json([
             'message' => 'Data sekolah berhasil diperbarui',
-            'sekolah' => $sekolah->only(self::KOLOM_TABEL),
+            'data' => $sekolah->only(self::KOLOM_TABEL),
         ]);
     }
 

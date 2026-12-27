@@ -10,7 +10,9 @@ class KecamatanController extends Controller
 {
     public function index()
     {
-        $data = Kecamatan::with('kota')->orderBy('kota_id')->get(); // relasi dengan kota
+        $data = Kecamatan::with('kota:id,nama')->orderBy('kota_id')->orderBy('id')
+            ->get(['id', 'nama', 'kota_id'])
+            ->map(fn (Kecamatan $kecamatan) => $this->baris($kecamatan));
         $kotaList = Kota::all(); // untuk select option
         return view('pages.kecamatan.index', compact('data', 'kotaList'));
     }
@@ -20,14 +22,17 @@ class KecamatanController extends Controller
         $request->validate([
             'nama' => 'required|string|max:255',
             'kota_id' => 'required|exists:kota,id',
-        ]);
+        ], ['required' => 'Wajib diisi.', 'exists' => 'Kabupaten/kota tidak ditemukan.']);
 
-        Kecamatan::create([
+        $kecamatan = Kecamatan::create([
             'nama' => $request->nama,
             'kota_id' => $request->kota_id,
         ]);
 
-        return redirect()->back()->with('success', 'Data kecamatan berhasil ditambahkan.');
+        return response()->json([
+            'message' => 'Data kecamatan berhasil ditambahkan.',
+            'data' => $this->baris($kecamatan),
+        ], 201);
     }
 
     public function update(Request $request, $id)
@@ -35,7 +40,7 @@ class KecamatanController extends Controller
         $request->validate([
             'nama' => 'required|string|max:255',
             'kota_id' => 'required|exists:kota,id',
-        ]);
+        ], ['required' => 'Wajib diisi.', 'exists' => 'Kabupaten/kota tidak ditemukan.']);
 
         $kecamatan = Kecamatan::findOrFail($id);
         $kecamatan->update([
@@ -43,7 +48,10 @@ class KecamatanController extends Controller
             'kota_id' => $request->kota_id,
         ]);
 
-        return redirect()->back()->with('success', 'Data kecamatan berhasil diperbarui.');
+        return response()->json([
+            'message' => 'Data kecamatan berhasil diperbarui.',
+            'data' => $this->baris($kecamatan),
+        ]);
     }
 
     public function destroy($id)
@@ -51,6 +59,11 @@ class KecamatanController extends Controller
         $kecamatan = Kecamatan::findOrFail($id);
         $kecamatan->delete();
 
-        return redirect()->back()->with('success', 'Data kecamatan berhasil dihapus.');
+        return response()->json(['message' => 'Data kecamatan berhasil dihapus.']);
+    }
+
+    private function baris(Kecamatan $kecamatan): array
+    {
+        return $kecamatan->only(['id', 'nama', 'kota_id']) + ['kota_nama' => $kecamatan->kota?->nama];
     }
 }
