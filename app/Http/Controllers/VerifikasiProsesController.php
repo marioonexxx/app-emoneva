@@ -6,6 +6,7 @@ use App\Models\Sekolah;
 use App\Models\SekolahBantuanDetail;
 use App\Models\SekolahBantuanStatus;
 use App\Models\SekolahFasilitas;
+use App\Models\SekolahPeriode;
 use App\Models\SekolahSosekbud;
 use Illuminate\Http\Request;
 
@@ -13,11 +14,11 @@ class VerifikasiProsesController extends Controller
 {
     public function index()
     {
-        $data = Sekolah::with(['kecamatan:id,nama', 'kota:id,nama'])
-            ->orderByRaw("CASE WHEN status_verifikasi = 1 THEN 0 ELSE 1 END")
-            ->orderBy('status_verifikasi', 'asc')
-            ->orderBy('id')
-            ->get(['id', 'npsn', 'nama', 'tingkatan', 'kecamatan_id', 'kota_id', 'status_verifikasi', 'keterangan_verifikasi'])
+        $data = Sekolah::denganProfil()->with(['kecamatan:id,nama', 'kota:id,nama'])
+            ->orderByRaw("CASE WHEN sekolah_periode.status_verifikasi = 1 THEN 0 ELSE 1 END")
+            ->orderBy('sekolah_periode.status_verifikasi', 'asc')
+            ->orderBy('sekolah.id')
+            ->get(['sekolah.id', 'npsn', 'nama', 'tingkatan', 'kecamatan_id', 'kota_id', 'sekolah_periode.status_verifikasi', 'sekolah_periode.keterangan_verifikasi'])
             ->map(fn (Sekolah $sekolah) => $sekolah->only(['id', 'npsn', 'nama', 'tingkatan', 'status_verifikasi', 'keterangan_verifikasi']) + [
                 'kecamatan' => $sekolah->kecamatan?->nama,
                 'kota' => $sekolah->kota?->nama,
@@ -34,8 +35,8 @@ class VerifikasiProsesController extends Controller
             'keterangan_verifikasi' => 'nullable|string',
         ]);
 
-        // Ambil sekolah berdasarkan ID
-        $sekolah = Sekolah::findOrFail($id);
+        // Isian sekolah pada periode aktif; sekolah yang belum mengisi tidak bisa diverifikasi
+        $sekolah = SekolahPeriode::where('sekolah_id', $id)->firstOrFail();
 
         // Tentukan status baru berdasarkan input
         if ($request->status_verifikasi === 'Disetujui') {
@@ -56,7 +57,7 @@ class VerifikasiProsesController extends Controller
 
     public function approve(Request $request, $id)
     {
-        $sekolah = Sekolah::findOrFail($id);
+        $sekolah = SekolahPeriode::where('sekolah_id', $id)->firstOrFail();
         $sekolah->update([
             'status_verifikasi' => 1
         ]);
@@ -67,7 +68,8 @@ class VerifikasiProsesController extends Controller
     public function show($id)
     {
         $identitasSekolah = Sekolah::findOrFail($id);
-        $sosekbudSekolah = SekolahSosekbud::where('sekolah_id', $id)->firstOrFail();
+        $sosekbudSekolah = SekolahSosekbud::where('sekolah_id', $id)->firstOrNew();
+        $profil = $identitasSekolah->profil ?? new SekolahPeriode;
 
         // Ambil status bantuan + relasi detailnya
         $sekolahBantuanStatus = SekolahBantuanStatus::with('details')
@@ -85,6 +87,6 @@ class VerifikasiProsesController extends Controller
         // dd($sekolahFasilitas);
 
 
-        return view('verifikator.verifikasi-sekolah-detail', compact('identitasSekolah', 'sosekbudSekolah', 'sekolahBantuanStatus', 'sekolahFasilitas'));
+        return view('verifikator.verifikasi-sekolah-detail', compact('identitasSekolah', 'profil', 'sosekbudSekolah', 'sekolahBantuanStatus', 'sekolahFasilitas'));
     }
 }

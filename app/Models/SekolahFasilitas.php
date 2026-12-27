@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\PerPeriode;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class SekolahFasilitas extends Model
 {
-    use HasFactory;
+    use HasFactory, PerPeriode;
 
     protected $table = 'sekolah_fasilitastik';
 

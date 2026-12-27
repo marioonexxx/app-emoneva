@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Guru;
 use App\Models\Kecamatan;
 use App\Models\Kota;
+use App\Models\Periode;
 use App\Models\Sekolah;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -115,7 +116,7 @@ class PercepatanTabelTest extends TestCase
             $sekolah = $this->sekolah($i);
             User::factory()->create(['role' => 3, 'sekolah_id' => $sekolah->id]);
             Guru::create(['nama' => "Guru $i", 'sekolah_id' => 1]);
-            $fasilitas = DB::table('sekolah_fasilitastik')->insertGetId(['sekolah_id' => $sekolah->id]);
+            $fasilitas = DB::table('sekolah_fasilitastik')->insertGetId(['sekolah_id' => $sekolah->id, 'periode_id' => Periode::aktif()->id]);
             DB::table('sekolah_fasilitastik_lab')->insert(['sekolah_fasilitastik_id' => $fasilitas]);
         };
         $ukur = function () use ($halaman) {

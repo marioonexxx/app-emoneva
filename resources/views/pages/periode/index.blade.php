@@ -60,7 +60,7 @@
                                             </button>
                                             @if ($periode->status == 0)
                                                 <form action="{{ route('periode.setAktif', $periode->id) }}" method="POST"
-                                                    class="d-inline">
+                                                    class="d-inline form-aktif" data-tahun="{{ $periode->tahun }}">
                                                     @csrf
                                                     @method('PUT')
                                                     <button type="submit" class="btn btn-sm btn-success">
@@ -163,6 +163,27 @@
                 showConfirmButton: false
             });
         @endif
+
+        @if (session('error') || $errors->any())
+            Swal.fire({
+                icon: 'error',
+                title: 'Gagal',
+                text: @json(session('error') ?? $errors->first())
+            });
+        @endif
+
+        document.addEventListener('submit', e => {
+            if (!e.target.matches('.form-aktif')) return;
+            e.preventDefault();
+            Swal.fire({
+                icon: 'warning',
+                title: `Aktifkan periode ${e.target.dataset.tahun}?`,
+                text: 'Sekolah akan mengisi data untuk periode ini, dan dashboard serta beranda mengikuti datanya. Periode baru mulai kosong. Data periode sebelumnya tersimpan sebagai arsip.',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, aktifkan',
+                cancelButtonText: 'Batal'
+            }).then(hasil => hasil.isConfirmed && e.target.submit());
+        });
     </script>
 
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>

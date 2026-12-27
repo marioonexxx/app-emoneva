@@ -210,6 +210,14 @@ jobs:
           rm -f "/tmp/daftar.$$" "/tmp/server.$$"
           echo "--- Status migrasi"
           "$php" artisan migrate:status --no-ansi < /dev/null 2>&1 | grep -E 'Pending|Ran|not found' | sed 's/\.\.\.*/ /' || echo "tidak bisa dibaca"
+          echo "--- Periode"
+          "$php" -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php";
+            $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+            $db = $app->make("db");
+            foreach ($db->table("periode")->orderBy("tahun")->get() as $p) echo $p->tahun, $p->status ? " (aktif)" : "", PHP_EOL;
+            foreach (["periode", "sekolah", "guru"] as $t) echo "Jumlah $t: ", $db->table($t)->count(), PHP_EOL;' \
+            < /dev/null 2> /dev/null || echo "tidak bisa dibaca"
+          command -v mysqldump mariadb-dump || echo "::warning::mysqldump tidak ada di server, deploy akan berhenti sebelum mengubah apa pun"
           REMOTE
           } > "$RUNNER_TEMP/periksa.sh"
           { cat "$RUNNER_TEMP/daftar"; echo "SELESAI -"; } \
@@ -249,6 +257,27 @@ jobs:
             storage/framework/cache/data storage/framework/sessions storage/framework/views
           # Sama dengan "artisan down"
           echo '{"except":[],"redirect":null,"retry":60,"refresh":null,"secret":null,"status":503,"template":null}' > storage/framework/down
+
+          # Cadangkan database sebelum migrasi, di luar folder web. Jika gagal, versi lama tetap berjalan.
+          batal() { rm -f storage/framework/down "$HOME/.emonev-dump.cnf"; echo "::error::$1"; exit 1; }
+          dump="$(command -v mysqldump || command -v mariadb-dump || true)"
+          [ -n "$dump" ] || batal "mysqldump tidak ada di server"
+          cadangan="$HOME/cadangan-emonev"
+          mkdir -p "$cadangan" && chmod 700 "$cadangan"
+          (umask 077; "$php" -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php";
+            $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+            $c = config("database.connections.".config("database.default"));
+            $q = fn ($v) => "\"".addcslashes((string) $v, "\\\"")."\"";
+            echo "[client]\nhost=", $q($c["host"]), "\nport=", $q($c["port"]), "\nuser=", $q($c["username"]), "\npassword=", $q($c["password"]), "\n";
+            file_put_contents("php://stderr", $c["database"]);' \
+            > "$HOME/.emonev-dump.cnf" 2> "$cadangan/.nama-db") || batal "Pengaturan database tidak bisa dibaca"
+          berkas="$cadangan/emonev-$(date +%Y%m%d-%H%M%S).sql"
+          (umask 077; "$dump" --defaults-extra-file="$HOME/.emonev-dump.cnf" --single-transaction --no-tablespaces \
+            "$(cat "$cadangan/.nama-db")" > "$berkas") || { rm -f "$berkas"; batal "Cadangan database gagal dibuat"; }
+          tail -n 1 "$berkas" | grep -q 'Dump completed' || batal "Cadangan database tidak lengkap"
+          gzip "$berkas"
+          rm -f "$HOME/.emonev-dump.cnf" "$cadangan/.nama-db"
+          echo "Cadangan database: ~/cadangan-emonev/$(basename "$berkas").gz ($(wc -c < "$berkas.gz") byte)"
 
           # Ganti hanya yang ada di repo. .env, storage/, dan berkas cPanel di public/ tidak disentuh.
           mkdir -p .deploy-lama/public public
