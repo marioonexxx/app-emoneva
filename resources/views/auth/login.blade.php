@@ -321,6 +321,7 @@
         }
 
         .bantuan .wa {
+            white-space: nowrap;
             color: #0b7a43;
         }
 
@@ -389,7 +390,7 @@
             </div>
 
             <div class="isi">
-                <h1>E-Monitoring dan E-Evaluasi Berbasis TIK</h1>
+                <h1>E&#8209;Monitoring dan E&#8209;Evaluasi Berbasis TIK</h1>
                 <p class="pengantar">
                     Aplikasi Balai Teknologi Informasi dan Komunikasi untuk mendata dan memantau fasilitas TIK sekolah
                     serta kompetensi guru di Provinsi Maluku.
