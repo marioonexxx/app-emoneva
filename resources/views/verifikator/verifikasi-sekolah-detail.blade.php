@@ -75,7 +75,7 @@
                                     <th>Foto Sekolah</th>
                                     <td>
                                         @if ($identitasSekolah->foto_sekolah)
-                                            <img src="{{ asset('uploads/kepsek/' . $identitasSekolah->foto_sekolah) }}"
+                                            <img src="{{ asset('storage/' . $identitasSekolah->foto_sekolah) }}"
                                                 alt="Foto  Sekolah" style="max-width: 150px; border-radius: 8px;">
                                         @else
                                             <span class="text-muted">Tidak ada foto</span>
@@ -139,7 +139,7 @@
                                     <th>Foto Kepala Sekolah</th>
                                     <td>
                                         @if ($identitasSekolah->kepsek_foto)
-                                            <img src="{{ asset('uploads/kepsek/' . $identitasSekolah->kepsek_foto) }}"
+                                            <img src="{{ asset('storage/' . $identitasSekolah->kepsek_foto) }}"
                                                 alt="Foto Kepala Sekolah" style="max-width: 150px; border-radius: 8px;">
                                         @else
                                             <span class="text-muted">Tidak ada foto</span>

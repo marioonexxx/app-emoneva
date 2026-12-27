@@ -112,6 +112,11 @@ jobs:
           done
           [ -n "$php" ] || { echo "::error::PHP 8.2 atau lebih baru tidak ditemukan"; exit 1; }
           echo "PHP: $php ($("$php" -r 'echo PHP_VERSION;'))"
+          # Foto maksimal 5 MB disimpan sebagai WebP, jadi PHP harus menerima unggahan sebesar itu.
+          "$php" -r 'echo "WebP: ", function_exists("imagewebp") ? "ada" : "TIDAK ADA", ", EXIF: ", function_exists("exif_read_data") ? "ada" : "TIDAK ADA", PHP_EOL;
+            foreach (["upload_max_filesize", "post_max_size", "memory_limit"] as $k) echo $k, ": ", ini_get($k), PHP_EOL;'
+          grep -HsE 'upload_max_filesize|post_max_size|memory_limit' "$app/.user.ini" "$app/public/.user.ini" "$app/php.ini" \
+            "$app/public/php.ini" "$app/.htaccess" "$app/public/.htaccess" | sed "s#^$HOME#~#" || true
           [ -d "$app/public" ] || echo "::warning::Folder $1/public belum ada, periksa APP_DIR"
           [ -f "$app/.env" ] || echo "::warning::File $1/.env belum ada, deploy akan berhenti sampai file ini dibuat"
           REMOTE
