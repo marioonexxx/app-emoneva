@@ -32,6 +32,37 @@
     <!-- Main CSS File -->
     <link href="{{ asset('constructo/assets/css/main.css') }}" rel="stylesheet">
 
+    <style>
+        .navmenu .nav-login a span {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            border-radius: 6px;
+            background: var(--accent-color);
+            color: var(--contrast-color);
+            font-weight: 700;
+            line-height: 1.2;
+            transition: 0.3s;
+        }
+
+        .navmenu .nav-login a:hover span,
+        .navmenu .nav-login a:focus-visible span {
+            background: var(--nav-dropdown-hover-color);
+        }
+
+        /* Menimpa gaya ikon panah dropdown bawaan template */
+        .navmenu .nav-login a i,
+        .navmenu .nav-login a i:hover {
+            width: auto;
+            height: auto;
+            margin: 0;
+            font-size: 18px;
+            background: none;
+            color: inherit;
+        }
+    </style>
+
 </head>
 
 <body class="index-page">
@@ -76,6 +107,11 @@
                         <li><a href="#">Statistik</a></li>
 
                         <li><a href="#contact">Hubungi Kami</a></li>
+                        <li class="nav-login">
+                            <a href="{{ route('login') }}">
+                                <span><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>Login</span>
+                            </a>
+                        </li>
                     </ul>
                     <i class="mobile-nav-toggle d-xl-none bi bi-list"></i>
                 </nav>
@@ -153,26 +189,26 @@
                             <div class="achievement-boxes row g-4 mt-4">
                                 <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="300">
                                     <div class="achievement-box">
-                                        <h3>11</h3>
+                                        <h3>{{ number_format($jumlahKota, 0, ',', '.') }}</h3>
                                         <p>Kab/Kota Terintegrasi</p>
                                     </div>
                                 </div>
                                 <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="400">
                                     <div class="achievement-box">
-                                        <h3>1.000+</h3>
+                                        <h3>{{ number_format($jumlahSekolah, 0, ',', '.') }}</h3>
                                         <p>Sekolah Terdaftar</p>
                                     </div>
                                 </div>
                                 <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="500">
                                     <div class="achievement-box">
-                                        <h3>5.000+</h3>
+                                        <h3>{{ number_format($jumlahGuru, 0, ',', '.') }}</h3>
                                         <p>Guru Terdata</p>
                                     </div>
                                 </div>
                                 <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="600">
                                     <div class="achievement-box">
-                                        <h3>100%</h3>
-                                        <p>Monitoring Digital</p>
+                                        <h3>{{ $persenSekolahVerified }}%</h3>
+                                        <p>Sekolah Terverifikasi</p>
                                     </div>
                                 </div>
                             </div>

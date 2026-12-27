@@ -16,6 +16,7 @@ use App\Http\Controllers\FilterListrikController;
 use App\Http\Controllers\FilterSertifikasiStatusController;
 use App\Http\Controllers\FilterStatusBantuanController;
 use App\Http\Controllers\GuruController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\KecamatanController;
 use App\Http\Controllers\KotaController;
 use App\Http\Controllers\ManajemenUserController;
@@ -33,9 +34,7 @@ use App\Http\Controllers\VerifikasiProsesController;
 use App\Http\Controllers\VerifikatorController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-})->name('homepage');
+Route::get('/', [HomeController::class, 'index'])->name('homepage');
 
 
 
