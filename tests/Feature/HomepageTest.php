@@ -40,7 +40,7 @@ class HomepageTest extends TestCase
 
     public function test_beranda_tetap_tampil_saat_database_kosong(): void
     {
-        $this->get('/')->assertOk()->assertSee('<h3>0%</h3>', false);
+        $this->get('/')->assertOk()->assertDontSee('Sekolah Terverifikasi');
     }
 
     public function test_login_gagal_menampilkan_pesan_dan_npsn_yang_diketik(): void

@@ -187,30 +187,32 @@
                             </p>
 
                             <div class="achievement-boxes row g-4 mt-4">
-                                <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="300">
+                                <div class="col-6 {{ $persenSekolahVerified > 0 ? 'col-md-3' : 'col-md-4' }}" data-aos="fade-up" data-aos-delay="300">
                                     <div class="achievement-box">
                                         <h3>{{ number_format($jumlahKota, 0, ',', '.') }}</h3>
                                         <p>Kab/Kota Terintegrasi</p>
                                     </div>
                                 </div>
-                                <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="400">
+                                <div class="col-6 {{ $persenSekolahVerified > 0 ? 'col-md-3' : 'col-md-4' }}" data-aos="fade-up" data-aos-delay="400">
                                     <div class="achievement-box">
                                         <h3>{{ number_format($jumlahSekolah, 0, ',', '.') }}</h3>
                                         <p>Sekolah Terdaftar</p>
                                     </div>
                                 </div>
-                                <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="500">
+                                <div class="{{ $persenSekolahVerified > 0 ? 'col-6 col-md-3' : 'col-12 col-md-4' }}" data-aos="fade-up" data-aos-delay="500">
                                     <div class="achievement-box">
                                         <h3>{{ number_format($jumlahGuru, 0, ',', '.') }}</h3>
                                         <p>Guru Terdata</p>
                                     </div>
                                 </div>
-                                <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="600">
-                                    <div class="achievement-box">
-                                        <h3>{{ $persenSekolahVerified }}%</h3>
-                                        <p>Sekolah Terverifikasi</p>
+                                @if ($persenSekolahVerified > 0)
+                                    <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="600">
+                                        <div class="achievement-box">
+                                            <h3>{{ $persenSekolahVerified }}%</h3>
+                                            <p>Sekolah Terverifikasi</p>
+                                        </div>
                                     </div>
-                                </div>
+                                @endif
                             </div>
 
                         </div>
