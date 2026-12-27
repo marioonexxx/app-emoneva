@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Kecamatan;
 use App\Models\Kota;
 use App\Models\Sekolah;
+use App\Models\SekolahPeriode;
 use App\Models\SekolahSosekbud;
 use App\Support\FotoWebp;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class DataSekolahController extends Controller
@@ -20,7 +22,8 @@ class DataSekolahController extends Controller
 
         $idsekolah = Auth::user()->sekolah_id;
         $sekolah = Sekolah::find($idsekolah);
-        return view('pages.operator-sekolah.sekolah.identitas', compact('sekolah', 'kecamatanList'));
+        $profil = $sekolah?->profil ?? new SekolahPeriode;
+        return view('pages.operator-sekolah.sekolah.identitas', compact('sekolah', 'profil', 'kecamatanList'));
     }
 
     public function ajukanVerifikasi()
@@ -32,10 +35,13 @@ class DataSekolahController extends Controller
             return redirect()->back()->with('error', 'Data sekolah tidak ditemukan.');
         }
 
-        $sekolah = $user->sekolah;
+        $profil = $user->sekolah->profil;
+        if (!$profil) {
+            return redirect()->back()->with('error', 'Lengkapi identitas sekolah untuk periode ini dulu.');
+        }
 
         // Update status jadi "0" = menunggu verifikasi
-        $sekolah->update([
+        $profil->update([
             'status_verifikasi' => 1           
             
         ]);
@@ -74,23 +80,30 @@ class DataSekolahController extends Controller
 
         $idsekolah = Auth::user()->sekolah_id;
         $sekolah = Sekolah::findOrFail($idsekolah);
+        $profil = SekolahPeriode::firstOrNew(['sekolah_id' => $sekolah->id]);
 
         // Foto baru disimpan sebagai WebP; foto lama baru dihapus setelah data tersimpan
         $fotoLama = [];
         foreach (['foto_sekolah' => 'foto_sekolah', 'kepsek_foto' => 'foto_kepsek'] as $field => $folder) {
             if ($request->hasFile($field)) {
                 $pathBaru = FotoWebp::simpan($request->file($field), $folder, $field);
-                $fotoLama[] = $sekolah->$field;
-                $sekolah->$field = $pathBaru;
+                $fotoLama[] = $profil->$field;
+                $profil->$field = $pathBaru;
             }
         }
 
-        // Update data lainnya
+        // Data induk sekolah, sama untuk semua periode
         $sekolah->fill([
             'npsn' => $request->npsn,
             'tingkatan' => $request->tingkatan,
             'nama' => $request->nama,
             'alamat' => $request->alamat,
+            'kecamatan_id' => $request->kecamatan_id,
+            'kota_id' => Kecamatan::find($request->kecamatan_id)->kota_id ?? null,
+        ]);
+
+        // Isian untuk periode aktif
+        $profil->fill([
             'telepon' => $request->telepon,
             'email' => $request->email,
             'website' => $request->website,
@@ -107,9 +120,12 @@ class DataSekolahController extends Controller
             'unbk_tahun' => $request->unbk_tahun,
             'status_verifikasi' => 0,
             'keterangan_verifikasi' => $request->keterangan_verifikasi,
-            'kecamatan_id' => $request->kecamatan_id,
-            'kota_id' => Kecamatan::find($request->kecamatan_id)->kota_id ?? null,
-        ])->save();
+        ]);
+
+        DB::transaction(function () use ($sekolah, $profil) {
+            $sekolah->save();
+            $profil->save();
+        });
 
         Storage::disk('public')->delete(array_filter($fotoLama));
 
@@ -134,9 +150,7 @@ class DataSekolahController extends Controller
         ]);
 
         $idsekolah = Auth::user()->sekolah_id;
-        $sekolahSosekbud = SekolahSosekbud::where('sekolah_id', $idsekolah)->first();
-
-        $sekolahSosekbud->update([
+        SekolahSosekbud::updateOrCreate(['sekolah_id' => $idsekolah], [
             'kondisi_geografis' => $request->kondisi_geografis,
             'kondisi_sosekbud' => $request->kondisi_sosekbud,
             'akses_transportasi' => $request->akses_transportasi,

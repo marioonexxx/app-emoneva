@@ -52,7 +52,7 @@
                             </div>
                         </a>
 
-                        @if ($identitasSekolah->status_verifikasi != 2)
+                        @if ($profil->exists && $profil->status_verifikasi != 2)
                             <a class="nav-item nav-link" id="wizard5-tab" href="#wizard5" data-bs-toggle="tab"
                                 role="tab">
                                 <div class="wizard-step-icon">5</div>
@@ -74,8 +74,8 @@
                                 <tr>
                                     <th>Foto Sekolah</th>
                                     <td>
-                                        @if ($identitasSekolah->foto_sekolah)
-                                            <img src="{{ asset('storage/' . $identitasSekolah->foto_sekolah) }}"
+                                        @if ($profil->foto_sekolah)
+                                            <img src="{{ asset('storage/' . $profil->foto_sekolah) }}"
                                                 alt="Foto  Sekolah" style="max-width: 150px; border-radius: 8px;">
                                         @else
                                             <span class="text-muted">Tidak ada foto</span>
@@ -92,7 +92,7 @@
                                 </tr>
                                 <tr>
                                     <th>Status</th>
-                                    <td>{{ $identitasSekolah->status_sekolah }}</td>
+                                    <td>{{ $profil->status_sekolah }}</td>
                                 </tr>
                                 <tr>
                                     <th>Tingkatan</th>
@@ -100,11 +100,11 @@
                                 </tr>
                                 <tr>
                                     <th>Status Akreditasi</th>
-                                    <td>{{ $identitasSekolah->status_akreditasi }}</td>
+                                    <td>{{ $profil->status_akreditasi }}</td>
                                 </tr>
                                 <tr>
                                     <th>SK Ijin Operasional</th>
-                                    <td>{{ $identitasSekolah->sk_ijin }}</td>
+                                    <td>{{ $profil->sk_ijin }}</td>
                                 </tr>
                                 <tr>
                                     <th>Alamat</th>
@@ -112,34 +112,34 @@
                                 </tr>
                                 <tr>
                                     <th>Telepon</th>
-                                    <td>{{ $identitasSekolah->telepon }}</td>
+                                    <td>{{ $profil->telepon }}</td>
                                 </tr>
                                 <tr>
                                     <th>Email</th>
-                                    <td>{{ $identitasSekolah->email }}</td>
+                                    <td>{{ $profil->email }}</td>
                                 </tr>
                                 <tr>
                                     <th>Website</th>
-                                    <td>{{ $identitasSekolah->website }}</td>
+                                    <td>{{ $profil->website }}</td>
                                 </tr>
                                 <tr>
                                     <th>Jumlah Guru (Tenaga Pendidik)</th>
-                                    <td>{{ $identitasSekolah->jum_guru }}</td>
+                                    <td>{{ $profil->jum_guru }}</td>
                                 </tr>
                                 <tr>
                                     <th>Kepemilikian Tanah</th>
-                                    <td>{{ $identitasSekolah->status_tanah }}</td>
+                                    <td>{{ $profil->status_tanah }}</td>
                                 </tr>
 
                                 <tr>
                                     <th>Nama Kepala Sekolah</th>
-                                    <td>{{ $identitasSekolah->kepsek_nama }}</td>
+                                    <td>{{ $profil->kepsek_nama }}</td>
                                 </tr>
                                 <tr>
                                     <th>Foto Kepala Sekolah</th>
                                     <td>
-                                        @if ($identitasSekolah->kepsek_foto)
-                                            <img src="{{ asset('storage/' . $identitasSekolah->kepsek_foto) }}"
+                                        @if ($profil->kepsek_foto)
+                                            <img src="{{ asset('storage/' . $profil->kepsek_foto) }}"
                                                 alt="Foto Kepala Sekolah" style="max-width: 150px; border-radius: 8px;">
                                         @else
                                             <span class="text-muted">Tidak ada foto</span>
@@ -148,7 +148,7 @@
                                 </tr>
                                 <tr>
                                     <th>No Kontak Kepala Sekolah</th>
-                                    <td>{{ $identitasSekolah->kepsek_hp }}</td>
+                                    <td>{{ $profil->kepsek_hp }}</td>
                                 </tr>
 
                             </table>
@@ -260,7 +260,7 @@
                         </div>
 
                         <!-- Step 5 -->
-                        @if ($identitasSekolah->status_verifikasi != 2)
+                        @if ($profil->exists && $profil->status_verifikasi != 2)
                             <div class="tab-pane fade" id="wizard5" role="tabpanel">
                                 <h5 class="mb-4">Verifikasi Sekolah</h5>
                                 <form action="{{ route('verifikasi-sekolah.update', $identitasSekolah->id) }}"

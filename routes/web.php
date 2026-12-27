@@ -43,11 +43,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::post('/lihat-periode', [PeriodeController::class, 'lihat'])->name('periode.lihat');
 });
 
 
 // ROLE ADMINISTRATOR
-Route::middleware('auth', 'verified', 'Administrator')->group(function () {
+Route::middleware('auth', 'verified', 'Administrator', 'periode')->group(function () {
 
     Route::get('/dashboard', [AdministratorController::class, 'index'])->name('dashboard');
 
@@ -85,7 +86,7 @@ Route::middleware('auth', 'verified', 'Administrator')->group(function () {
 });
 
 // ROLE OPERATOR SEKOLAH
-Route::middleware('auth', 'verified', 'Operator')->group(function () {
+Route::middleware('auth', 'verified', 'Operator', 'periode')->group(function () {
 
     Route::get('/dashboard-operator', [OperatorController::class, 'index'])->name('operator.dashboard');
     Route::get('/identitas-sekolah', [DataSekolahController::class, 'index_identitas'])->name('identitas-sekolah.index');
@@ -109,7 +110,7 @@ Route::middleware('auth', 'verified', 'Operator')->group(function () {
 
 // ROLE VERIFIKATOR
 
-Route::middleware('auth', 'verified', 'Verifikator')->group(function () {
+Route::middleware('auth', 'verified', 'Verifikator', 'periode')->group(function () {
     Route::get('/dashboard-verifikator', [UserVerifikatorController::class, 'index'])->name('verifikator.dashboard');
 
     Route::resource('verifikasi-sekolah', VerifikasiProsesController::class);
@@ -124,7 +125,7 @@ Route::middleware('auth', 'verified', 'Verifikator')->group(function () {
 
 // ROLE KEPALA BTKI
 
-Route::middleware('auth', 'verified', 'Kabalai')->group(function () {
+Route::middleware('auth', 'verified', 'Kabalai', 'periode')->group(function () {
     Route::get('kabalai-dashboard', [USerKabalaiController::class, 'index'])->name('kabalai.dashboard');
     Route::get('sort-akreditasi', [FilterAkreditasiController::class, 'sortAkreditasi'])->name('sekolah.sort.akreditasi');
     Route::get('api/akreditasi-data', [FilterAkreditasiController::class, 'getAkreditasiData'])->name('sekolah.getakreditasidata');

@@ -37,7 +37,7 @@
                             <!-- Area klik gambar -->
                             <label for="foto_sekolah" style="cursor:pointer;">
                                 <img id="preview_foto_sekolah"
-                                    src="{{ $sekolah->foto_sekolah ? asset('storage/' . $sekolah->foto_sekolah) : asset('images/default-school.jpg') }}"
+                                    src="{{ $profil->foto_sekolah ? asset('storage/' . $profil->foto_sekolah) : asset('images/default-school.jpg') }}"
                                     alt="Foto Sekolah" class="img-thumbnail mb-2 shadow-sm"
                                     style="max-width: 400px; height: auto;">
                             </label>
@@ -82,27 +82,27 @@
                                 <div class="mb-3">
                                     <label for="telepon" class="form-label">Telepon</label>
                                     <input type="text" class="form-control" name="telepon" id="telepon"
-                                        value="{{ old('telepon', $sekolah->telepon) }}">
+                                        value="{{ old('telepon', $profil->telepon) }}">
                                 </div>
                                 <div class="mb-3">
                                     <label for="email" class="form-label">Email</label>
                                     <input type="email" class="form-control" name="email" id="email"
-                                        value="{{ old('email', $sekolah->email) }}">
+                                        value="{{ old('email', $profil->email) }}">
                                 </div>
                                 <div class="mb-3">
                                     <label for="website" class="form-label">Website</label>
                                     <input type="text" class="form-control" name="website" id="website"
-                                        value="{{ old('website', $sekolah->website) }}">
+                                        value="{{ old('website', $profil->website) }}">
                                 </div>
                                 <div class="mb-3">
                                     <label for="kepsek_nama" class="form-label">Nama Kepala Sekolah</label>
                                     <input type="text" class="form-control" name="kepsek_nama" id="kepsek_nama"
-                                        value="{{ old('website', $sekolah->kepsek_nama) }}">
+                                        value="{{ old('website', $profil->kepsek_nama) }}">
                                 </div>
                                 <div class="mb-3">
                                     <label for="kepsek_hp" class="form-label">Nomor Telepon Kepala Sekolah</label>
                                     <input type="text" class="form-control" name="kepsek_hp" id="kepsek_hp"
-                                        value="{{ old('website', $sekolah->kepsek_hp) }}">
+                                        value="{{ old('website', $profil->kepsek_hp) }}">
                                 </div>
                                 
                                 <div class="mb-3">
@@ -119,7 +119,7 @@
                                     <!-- Preview -->
                                     <div class="mt-3">
                                         <img id="preview_kepsek_foto"
-                                            src="{{ $sekolah->kepsek_foto ? asset('storage/' . $sekolah->kepsek_foto) : 'https://via.placeholder.com/150?text=Preview+Foto' }}"
+                                            src="{{ $profil->kepsek_foto ? asset('storage/' . $profil->kepsek_foto) : 'https://via.placeholder.com/150?text=Preview+Foto' }}"
                                             alt="Preview Foto" class="img-thumbnail" style="max-height: 150px;">
                                     </div>
                                 </div>
@@ -131,56 +131,56 @@
                                 <div class="mb-3">
                                     <label for="sk_ijin" class="form-label">SK Ijin</label>
                                     <input type="text" class="form-control" name="sk_ijin" id="sk_ijin"
-                                        value="{{ old('sk_ijin', $sekolah->sk_ijin) }}">
+                                        value="{{ old('sk_ijin', $profil->sk_ijin) }}">
                                 </div>
                                 <div class="mb-3">
                                     <label for="status_sekolah" class="form-label">Status Sekolah</label>
                                     <select name="status_sekolah" id="status_sekolah" class="form-select" required>
                                         <option value="">-- Pilih Status --</option>
                                         <option value="Negeri"
-                                            {{ old('status_sekolah', $sekolah->status_sekolah) == 'Negeri' ? 'selected' : '' }}>
+                                            {{ old('status_sekolah', $profil->status_sekolah) == 'Negeri' ? 'selected' : '' }}>
                                             Negeri</option>
                                         <option value="Swasta"
-                                            {{ old('status_sekolah', $sekolah->status_sekolah) == 'Swasta' ? 'selected' : '' }}>
+                                            {{ old('status_sekolah', $profil->status_sekolah) == 'Swasta' ? 'selected' : '' }}>
                                             Swasta</option>
                                     </select>
                                 </div>
                                 <div class="mb-3">
                                     <label for="jum_guru" class="form-label">Jumlah Guru/Tenaga Pendidik</label>
                                     <input type="number" class="form-control" name="jum_guru" id="jum_guru"
-                                        value="{{ old('jum_guru', $sekolah->jum_guru) }}">
+                                        value="{{ old('jum_guru', $profil->jum_guru) }}">
                                 </div>
                                 
 
                                 <div class="mb-3">
                                     <label for="jum_siswa_pria" class="form-label">Jumlah Siswa Pria</label>
                                     <input type="number" class="form-control" name="jum_siswa_pria" id="jum_siswa_pria"
-                                        value="{{ old('jum_siswa_pria', $sekolah->jum_siswa_pria) }}">
+                                        value="{{ old('jum_siswa_pria', $profil->jum_siswa_pria) }}">
                                 </div>
                                 <div class="mb-3">
                                     <label for="jum_siswa_wanita" class="form-label">Jumlah Siswa Wanita</label>
                                     <input type="number" class="form-control" name="jum_siswa_wanita"
                                         id="jum_siswa_wanita"
-                                        value="{{ old('jum_siswa_wanita', $sekolah->jum_siswa_wanita) }}">
+                                        value="{{ old('jum_siswa_wanita', $profil->jum_siswa_wanita) }}">
                                 </div>
                                 <div class="mb-3">
                                     <label for="unbk_status" class="form-label">Status UNBK</label>
                                     <select name="unbk_status" id="unbk_status" class="form-select">
                                         <option value="">-- Pilih Status UNBK --</option>
                                         <option value="Mandiri"
-                                            {{ old('unbk_status', $sekolah->unbk_status) == 'Mandiri' ? 'selected' : '' }}>
+                                            {{ old('unbk_status', $profil->unbk_status) == 'Mandiri' ? 'selected' : '' }}>
                                             Mandiri</option>
                                         <option value="Menumpang"
-                                            {{ old('unbk_status', $sekolah->unbk_status) == 'Menumpang' ? 'selected' : '' }}>
+                                            {{ old('unbk_status', $profil->unbk_status) == 'Menumpang' ? 'selected' : '' }}>
                                             Menumpang</option>
                                         <option value="Gabungan"
-                                            {{ old('unbk_status', $sekolah->unbk_status) == 'Gabungan' ? 'selected' : '' }}>
+                                            {{ old('unbk_status', $profil->unbk_status) == 'Gabungan' ? 'selected' : '' }}>
                                             Gabungan</option>
                                         <option value="Belum UNBK"
-                                            {{ old('unbk_status', $sekolah->unbk_status) == 'Belum UNBK' ? 'selected' : '' }}>
+                                            {{ old('unbk_status', $profil->unbk_status) == 'Belum UNBK' ? 'selected' : '' }}>
                                             Belum UNBK</option>
                                         <option value="Tidak Berlaku"
-                                            {{ old('unbk_status', $sekolah->unbk_status) == 'Tidak Berlaku' ? 'selected' : '' }}>
+                                            {{ old('unbk_status', $profil->unbk_status) == 'Tidak Berlaku' ? 'selected' : '' }}>
                                             Tidak Berlaku</option>
                                     </select>
                                 </div>
@@ -188,7 +188,7 @@
                                 <div class="mb-3">
                                     <label for="unbk_tahun" class="form-label">Tahun UNBK</label>
                                     <input type="number" class="form-control" name="unbk_tahun" id="unbk_tahun"
-                                        value="{{ old('unbk_tahun', $sekolah->unbk_tahun) }}">
+                                        value="{{ old('unbk_tahun', $profil->unbk_tahun) }}">
                                 </div>
 
                                 <div class="mb-3">
@@ -208,19 +208,19 @@
                                     <select name="status_tanah" id="status_tanah" class="form-select" required>
                                         <option value="">-- Pilih Status Tanah --</option>
                                         <option value="Sertifikat Hak Milik (SHM)"
-                                            {{ old('status_tanah', $sekolah->status_tanah) == 'Sertifikat Hak Milik (SHM)' ? 'selected' : '' }}>
+                                            {{ old('status_tanah', $profil->status_tanah) == 'Sertifikat Hak Milik (SHM)' ? 'selected' : '' }}>
                                             Sertifikat Hak Milik (SHM)
                                         </option>
                                         <option value="Sertifikat Hak Guna Bangunan (SHGB)"
-                                            {{ old('status_tanah', $sekolah->status_tanah) == 'Sertifikat Hak Guna Bangunan (SHGB)' ? 'selected' : '' }}>
+                                            {{ old('status_tanah', $profil->status_tanah) == 'Sertifikat Hak Guna Bangunan (SHGB)' ? 'selected' : '' }}>
                                             Sertifikat Hak Guna Bangunan (SHGB)
                                         </option>
                                         <option value="Tanah Wakaf"
-                                            {{ old('status_tanah', $sekolah->status_tanah) == 'Tanah Wakaf' ? 'selected' : '' }}>
+                                            {{ old('status_tanah', $profil->status_tanah) == 'Tanah Wakaf' ? 'selected' : '' }}>
                                             Tanah Wakaf
                                         </option>
                                         <option value="Tanah Negara"
-                                            {{ old('status_tanah', $sekolah->status_tanah) == 'Tanah Negara' ? 'selected' : '' }}>
+                                            {{ old('status_tanah', $profil->status_tanah) == 'Tanah Negara' ? 'selected' : '' }}>
                                             Tanah Negara
                                         </option>
                                     </select>
@@ -230,19 +230,19 @@
                                     <select name="status_akreditasi" id="status_akreditasi" class="form-select" required>
                                         <option value="">-- Pilih Status Akreditasi --</option>
                                         <option value="Terakreditasi A"
-                                            {{ old('status_akreditasi', $sekolah->status_akreditasi) == 'Terakreditasi A' ? 'selected' : '' }}>
+                                            {{ old('status_akreditasi', $profil->status_akreditasi) == 'Terakreditasi A' ? 'selected' : '' }}>
                                             Terakreditasi A</option>
                                         <option value="Terakreditasi B"
-                                            {{ old('status_akreditasi', $sekolah->status_akreditasi) == 'Terakreditasi B' ? 'selected' : '' }}>
+                                            {{ old('status_akreditasi', $profil->status_akreditasi) == 'Terakreditasi B' ? 'selected' : '' }}>
                                             Terakreditasi B</option>
                                         <option value="Terakreditasi C"
-                                            {{ old('status_akreditasi', $sekolah->status_akreditasi) == 'Terakreditasi C' ? 'selected' : '' }}>
+                                            {{ old('status_akreditasi', $profil->status_akreditasi) == 'Terakreditasi C' ? 'selected' : '' }}>
                                             Terakreditasi C</option>
                                         <option value="Belum Terakreditasi"
-                                            {{ old('status_akreditasi', $sekolah->status_akreditasi) == 'Belum Terakreditasi' ? 'selected' : '' }}>
+                                            {{ old('status_akreditasi', $profil->status_akreditasi) == 'Belum Terakreditasi' ? 'selected' : '' }}>
                                             Belum Terakreditasi</option>
                                         <option value="Tidak Terakreditasi"
-                                            {{ old('status_akreditasi', $sekolah->status_akreditasi) == 'Tidak Terakreditasi' ? 'selected' : '' }}>
+                                            {{ old('status_akreditasi', $profil->status_akreditasi) == 'Tidak Terakreditasi' ? 'selected' : '' }}>
                                             Tidak Terakreditasi</option>
                                     </select>
                                 </div>

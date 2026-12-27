@@ -19,15 +19,15 @@ class FilterAkreditasiController extends Controller
     {
         $kotaId = $request->input('kota_id');
 
-        $query = Sekolah::select('status_akreditasi')
+        $query = Sekolah::denganProfil()->select('sekolah_periode.status_akreditasi')
             ->selectRaw('count(*) as jumlah');
 
         if ($kotaId) {
             $query->where('kota_id', $kotaId);
         }
 
-        $dataAkreditasi = $query->groupBy('status_akreditasi')
-            ->orderBy('status_akreditasi')
+        $dataAkreditasi = $query->groupBy('sekolah_periode.status_akreditasi')
+            ->orderBy('sekolah_periode.status_akreditasi')
             ->get();
 
         // Memformat data untuk ApexCharts
@@ -56,9 +56,9 @@ class FilterAkreditasiController extends Controller
             // =========================================================
             // LANGKAH 2: EKSEKUSI QUERY
             // =========================================================
-            $query = Sekolah::select('nama', 'npsn', 'tingkatan', 'alamat', 'status_akreditasi')
+            $query = Sekolah::denganProfil()->select('nama', 'npsn', 'tingkatan', 'alamat', 'sekolah_periode.status_akreditasi')
                 // Langsung filter menggunakan nilai asli dari chart
-                ->where('status_akreditasi', $akreditasiFilter);
+                ->where('sekolah_periode.status_akreditasi', $akreditasiFilter);
 
             if ($kotaId) {
                 // Konversi $kotaId ke integer

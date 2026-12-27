@@ -34,15 +34,24 @@
         <!-- Navbar Items-->
         <ul class="navbar-nav align-items-center ms-auto">
             <li class="nav-item">
-                {{-- @if ($activeSemester)
-                    <a class="nav-link active" aria-current="page">
-                        Status Rotasi : {{ $activeSemester->periode_rotasi }}
-                    </a>
-                @else
-                    <a class="nav-link active" aria-current="page">
-                        Status Rotasi Tidak Aktif
-                    </a>
-                @endif --}}
+                @if ($daftarPeriode->isNotEmpty())
+                    <form method="POST" action="{{ route('periode.lihat') }}" class="d-flex align-items-center me-2">
+                        @csrf
+                        @if ($arsip)
+                            <span class="badge bg-warning text-dark me-2 d-none d-sm-inline">Hanya lihat</span>
+                        @endif
+                        <select name="periode_id" class="form-select form-select-sm" aria-label="Periode" style="min-width: 7.5rem"
+                            onchange="this.form.submit()">
+                            @if (!$periodeDilihat)
+                                <option selected disabled>Pilih periode</option>
+                            @endif
+                            @foreach ($daftarPeriode as $p)
+                                <option value="{{ $p->id }}" @selected($p->id === $periodeDilihat?->id)>
+                                    {{ $p->tahun }}{{ $p->status == 1 ? ' (aktif)' : '' }}</option>
+                            @endforeach
+                        </select>
+                    </form>
+                @endif
             </li>
 
             <!-- User Dropdown-->
@@ -82,6 +91,19 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.4/Chart.min.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/litepicker/dist/bundle.js" crossorigin="anonymous"></script>
     <script src="{{ asset('sbadmin/js/litepicker.js') }}"></script>
+
+    @if (session('periode_error'))
+        <script>
+            Swal.fire({ icon: 'error', title: 'Tidak Disimpan', text: @json(session('periode_error')) });
+        </script>
+    @endif
+    @if ($arsip && Auth::user()->role != 1)
+        <script>
+            // Periode yang tidak aktif hanya bisa dilihat; server juga menolak perubahan (middleware PilihPeriode)
+            document.querySelectorAll('main form button, main form input, main form select, main form textarea, main .btn-delete')
+                .forEach(el => el.disabled = true);
+        </script>
+    @endif
 
     @yield('scripts')
 </body>

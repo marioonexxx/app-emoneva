@@ -15,7 +15,7 @@ class OperatorController extends Controller
         $sekolah = Sekolah::find($user->sekolah_id);
 
         // Ambil status verifikasi sekolah
-        $statusSekolah = $sekolah ? $sekolah->status_verifikasi : null;
+        $statusSekolah = $sekolah?->profil?->status_verifikasi;
 
         // Pastikan $sekolah ada dulu
         $sekolahId = $sekolah ? $sekolah->id : null;

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -13,30 +14,27 @@ class Sekolah extends Model
 
     protected $fillable = [
         'npsn',
-        'foto_sekolah',
         'tingkatan',
         'nama',
         'alamat',
-        'telepon',
-        'email',
-        'website',
-        'sk_ijin',
-        'kepsek_nama',
-        'kepsek_hp',
-        'kepsek_foto',
-        'status_sekolah',
-        'status_akreditasi',
-        'status_tanah',
-        'jum_siswa_pria',
-        'jum_siswa_wanita',
-        'jum_guru',
-        'unbk_status',
-        'unbk_tahun',
-        'status_verifikasi',
-        'keterangan_verifikasi',
         'kecamatan_id',
         'kota_id',
     ];
+
+    /** Isian identitas dan status verifikasi pada periode yang sedang dilihat. */
+    public function profil()
+    {
+        return $this->hasOne(SekolahPeriode::class, 'sekolah_id');
+    }
+
+    /** Menggabungkan kolom sekolah_periode. Sekolah yang belum mengisi tetap ikut dengan isian kosong. */
+    public function scopeDenganProfil(Builder $query): void
+    {
+        $query->leftJoin('sekolah_periode', function ($join) {
+            $join->on('sekolah_periode.sekolah_id', '=', 'sekolah.id')
+                ->where('sekolah_periode.periode_id', Periode::dilihat()?->id);
+        });
+    }
 
     public function labKomputers()
     {

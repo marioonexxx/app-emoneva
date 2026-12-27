@@ -96,7 +96,7 @@ class FasilitasSekolahController extends Controller
 
     public function destroy_lab($id)
     {
-        $lab = SekolahFasilitasLab::findOrFail($id);
+        $lab = SekolahFasilitasLab::whereHas('fasilitas')->findOrFail($id);
         $lab->delete();
 
         return redirect()->back()->with('success', 'Data lab berhasil dihapus.');
