@@ -77,7 +77,7 @@
                             </div>
                         </div>
                         <div class="modal-footer">
-                            <button class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
                             <button class="btn btn-success" type="submit">Simpan</button>
                         </div>
                     </form>
@@ -98,7 +98,7 @@
                             <p>Yakin ingin menghapus <strong>{{ $kota->nama }}</strong>?</p>
                         </div>
                         <div class="modal-footer">
-                            <button class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
                             <button class="btn btn-danger" type="submit">Hapus</button>
                         </div>
                     </form>
@@ -123,7 +123,7 @@
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
                         <button class="btn btn-primary" type="submit">Simpan</button>
                     </div>
                 </form>

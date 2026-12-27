@@ -6,15 +6,21 @@ use App\Models\Sekolah;
 use App\Models\SekolahSosekbud;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class SekolahController extends Controller
 {
+    private const KOLOM_TABEL = ['id', 'npsn', 'nama', 'tingkatan'];
+
     public function index()
     {
-        $data = Sekolah::all();
+        // Hanya kolom yang ditampilkan di tabel
+        $data = Sekolah::select(self::KOLOM_TABEL)->orderBy('id')->get();
+
         return view('pages.sekolah.index', compact('data'));
     }
 
@@ -87,80 +93,84 @@ class SekolahController extends Controller
         $message = "Import selesai! {$inserted} data baru ditambahkan, {$updated} diperbarui, {$skipped} dilewati.";
         return back()->with('success', $message);
     }
+
     public function store(Request $request)
     {
-        $request->validate([
-            'npsn' => 'required|string|unique:sekolah,npsn',
-            'tingkatan' => 'required|string',
-            'nama' => 'required|string',
-        ]);
+        $input = $this->validasi($request);
 
-        // Simpan ke tabel sekolah
-        $sekolah = Sekolah::create([
-            'npsn' => $request->npsn,
-            'tingkatan' => $request->tingkatan,
-            'nama' => $request->nama,
-        ]);
+        $sekolah = DB::transaction(function () use ($input) {
+            $sekolah = Sekolah::create($input);
 
-        // Simpan ke tabel sosekbud
-        SekolahSosekbud::create([
-            'sekolah_id' => $sekolah->id,
+            SekolahSosekbud::create(['sekolah_id' => $sekolah->id]);
 
-        ]);
+            // Akun operator sekolah: login dan password awal memakai NPSN
+            User::create([
+                'name' => 'Operator ' . $input['nama'],
+                'email' => $input['npsn'],
+                'password' => Hash::make($input['npsn']),
+                'role' => 3,
+                'sekolah_id' => $sekolah->id,
+            ]);
 
-        // Simpan user operator sekolah
-        User::create([
-            'name' => 'Operator ' . $request->nama,
-            'email' => $request->npsn, // Email diganti jadi NPSN
-            'password' => Hash::make($request->npsn),
-            'role' => 3, // Operator Sekolah
-            'sekolah_id' => $sekolah->id,
-        ]);
+            return $sekolah;
+        });
 
-        return redirect()->back()->with('success', 'Data sekolah dan user operator berhasil ditambahkan');
+        return response()->json([
+            'message' => 'Data sekolah dan user operator berhasil ditambahkan',
+            'sekolah' => $sekolah->only(self::KOLOM_TABEL),
+        ], 201);
     }
-
 
     public function update(Request $request, $id)
     {
-        $request->validate([
-            'npsn' => 'required|string|unique:sekolah,npsn,' . $id,
-            'tingkatan' => 'required|string',
-            'nama' => 'required|string',
-        ]);
-
         $sekolah = Sekolah::findOrFail($id);
-        $oldNpsn = $sekolah->npsn;
-
-        // Update data sekolah
-        $sekolah->update([
-            'npsn' => $request->npsn,
-            'tingkatan' => $request->tingkatan,
-            'nama' => $request->nama,
-
-        ]);
-
-        // Cari user berdasarkan sekolah_id
         $user = User::where('sekolah_id', $sekolah->id)->first();
+        $input = $this->validasi($request, $sekolah, $user);
 
-        if ($user) {
-            $user->update([
-                'email' => $request->npsn,
-            ]);
-        }
+        DB::transaction(function () use ($sekolah, $user, $input) {
+            $sekolah->update($input);
+            $user?->update(['email' => $input['npsn']]);
+        });
 
-        return redirect()->back()->with('success', 'Data sekolah berhasil diperbarui');
+        return response()->json([
+            'message' => 'Data sekolah berhasil diperbarui',
+            'sekolah' => $sekolah->only(self::KOLOM_TABEL),
+        ]);
     }
 
     public function destroy($id)
     {
         $sekolah = Sekolah::findOrFail($id);
 
-        // Hapus user yang terkait jika ada
-        User::where('sekolah_id', $sekolah->id)->delete();
+        DB::transaction(function () use ($sekolah) {
+            User::where('sekolah_id', $sekolah->id)->delete();
+            $sekolah->delete();
+        });
 
-        $sekolah->delete();
+        return response()->json(['message' => 'Data sekolah dan user terkait berhasil dihapus']);
+    }
 
-        return redirect()->back()->with('success', 'Data sekolah dan user terkait berhasil dihapus');
+    private function validasi(Request $request, ?Sekolah $sekolah = null, ?User $user = null): array
+    {
+        return $request->validate([
+            'npsn' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('sekolah', 'npsn')->ignore($sekolah?->id),
+                // NPSN juga dipakai sebagai login operator
+                Rule::unique('users', 'email')->ignore($user?->id),
+            ],
+            'tingkatan' => 'required|string|max:255',
+            'nama' => 'required|string|max:255',
+        ], [
+            'required' => ':attribute wajib diisi.',
+            'max' => ':attribute terlalu panjang.',
+            'npsn.unique' => 'NPSN sudah dipakai sekolah atau akun lain.',
+        ], [
+            'npsn' => 'NPSN',
+            'tingkatan' => 'Tingkatan',
+            'nama' => 'Nama sekolah',
+        ]);
     }
 }
