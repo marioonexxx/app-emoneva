@@ -20,6 +20,7 @@ env:
   # Folder aplikasi di server, relatif terhadap home cPanel.
   # Document root subdomain harus mengarah ke <folder ini>/public.
   APP_DIR: emonev
+  APP_DOMAIN: emonev.btki-maluku.com
 
 jobs:
   deploy:
@@ -113,6 +114,68 @@ jobs:
           [ -d "$app/public" ] || echo "::warning::Folder $1/public belum ada, buat subdomainnya dulu"
           [ -f "$app/.env" ] || echo "::warning::File $1/.env belum ada, deploy akan berhenti sampai file ini dibuat"
           REMOTE
+
+      # Hanya membaca. Log repo publik bisa dilihat siapa saja, jadi isi .env tidak pernah dicetak.
+      - name: Bandingkan dengan aplikasi yang sedang berjalan
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          # Checksum tanpa CR, supaya berkas yang diunggah dari Windows tidak dianggap berbeda.
+          git ls-files -z app artisan bootstrap/app.php bootstrap/providers.php composer.lock config \
+            database public/index.php resources routes scripts \
+            | while IFS= read -r -d '' f; do
+                printf '%s %s\n' "$(tr -d '\r' < "$f" | cksum | tr ' ' '-')" "$f"
+              done > "$RUNNER_TEMP/daftar"
+          {
+            cat <<'REMOTE'
+          set -u
+          app="$HOME/$1"; domain="$2"
+          php=/opt/cpanel/ea-php83/root/usr/bin/php
+          [ -x "$php" ] || php="$(command -v php)"
+
+          root="$(uapi --output=json DomainInfo single_domain_data domain="$domain" 2> /dev/null \
+            | "$php" -r '$d = json_decode(stream_get_contents(STDIN), true); echo $d["result"]["data"]["documentroot"] ?? "";')"
+          echo "Document root $domain: ${root:+~${root#"$HOME"}}"
+          [ "$root" = "$app/public" ] || echo "::warning::Document root $domain bukan ~/$1/public"
+
+          for d in "$app" "${root%/public}" "$root"; do
+            [ -n "$d" ] && [ -f "$d/artisan" ] && { live="$d"; break; }
+          done
+          [ -n "${live:-}" ] || { echo "::warning::Aplikasi Laravel tidak ditemukan"; exit 0; }
+          echo "Aplikasi ditemukan di: ~${live#"$HOME"}"
+          cd "$live"
+
+          if [ -d .git ]; then echo "Ada folder .git"; else echo "Tidak ada folder .git"; fi
+          if [ -L public/storage ]; then echo "public/storage: symlink"
+          elif [ -e public/storage ]; then echo "public/storage: folder biasa"
+          else echo "public/storage: tidak ada"; fi
+          echo "Berkas unggahan: $(find storage/app/public -type f ! -name .gitignore 2> /dev/null | wc -l)"
+          if [ -f .env ]; then
+            for k in APP_KEY DB_CONNECTION DB_DATABASE; do
+              if grep -qE "^$k=.+" .env; then echo "$k: terisi"; else echo "$k: kosong"; fi
+            done
+            grep -E '^APP_(ENV|DEBUG)=' .env || true
+          else
+            echo "::warning::.env tidak ada"
+          fi
+
+          echo "--- Berkas yang berbeda dari repo"
+          while read -r sum f; do
+            [ "$sum" != SELESAI ] || break
+            if [ ! -f "$f" ]; then echo "tidak ada di server: $f"
+            elif [ "$(tr -d '\r' < "$f" | cksum | tr ' ' '-')" != "$sum" ]; then echo "isi berbeda: $f"; fi
+            echo "$f" >> "/tmp/daftar.$$"
+          done
+          echo "--- Berkas di server yang tidak ada di repo"
+          find app config database resources routes scripts -type f 2> /dev/null | sort > "/tmp/server.$$"
+          sort "/tmp/daftar.$$" | comm -13 - "/tmp/server.$$"
+          rm -f "/tmp/daftar.$$" "/tmp/server.$$"
+          echo "--- Status migrasi"
+          "$php" artisan migrate:status --no-ansi < /dev/null 2>&1 | grep -E 'Pending|Ran|not found' | sed 's/\.\.\.*/ /' || echo "tidak bisa dibaca"
+          REMOTE
+          } > "$RUNNER_TEMP/periksa.sh"
+          { cat "$RUNNER_TEMP/daftar"; echo "SELESAI -"; } \
+            | ssh cpanel "bash -c $(printf '%q' "$(cat "$RUNNER_TEMP/periksa.sh")") periksa '$APP_DIR' '$APP_DOMAIN'"
 
       - name: Deploy
         if: github.event_name != 'pull_request'
