@@ -82,6 +82,8 @@ jobs:
             PreferredAuthentications publickey
             ConnectTimeout 20
             ServerAliveInterval 30
+            ControlMaster auto
+            ControlPath ~/.ssh/cpanel.sock
           EOF
           chmod 600 ~/.ssh/config
 
@@ -99,6 +101,15 @@ jobs:
       - name: Cek koneksi dan kesiapan server
         run: |
           set -euo pipefail
+          # Server kadang tidak menjawab koneksi pertama. Satu koneksi dibuka di sini (dengan
+          # percobaan ulang) dan dipakai semua langkah berikutnya, supaya deploy tidak putus di tengah.
+          for i in 1 2 3 4 5; do
+            if timeout 60 ssh -fN cpanel > "$RUNNER_TEMP/ssh.log" 2>&1; then break; fi
+            cat "$RUNNER_TEMP/ssh.log"
+            [ "$i" -lt 5 ] || { echo "::error::Server tidak bisa dihubungi lewat SSH setelah 5 percobaan"; exit 1; }
+            echo "Percobaan $i gagal, diulang dalam 20 detik"
+            sleep 20
+          done
           ssh cpanel bash -s -- "$APP_DIR" <<'REMOTE'
           set -eu
           app="$HOME/$1"
